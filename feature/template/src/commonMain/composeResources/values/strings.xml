@@ -1,0 +1,9 @@
+<resources>
+    <string name="counter_title">Template Counter</string>
+    <string name="counter_description">Demonstrating UDF, MVI, and Clean Architecture with Compose Multiplatform.</string>
+    <string name="counter_increment">Increment</string>
+    <string name="counter_decrement">Decrement</string>
+    <string name="counter_reset">Reset</string>
+    <string name="counter_value_label">Current Count</string>
+    <string name="counter_reset_message">Counter has been reset</string>
+</resources>

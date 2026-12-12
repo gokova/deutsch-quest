@@ -1,0 +1,29 @@
+naming:
+  FunctionNaming:
+    active: true
+    # Allows Compose functions and multiplatform factory functions starting with uppercase
+    ignoreAnnotated: ['Composable']
+    functionPattern: '([a-z][a-zA-Z0-9]*|[A-Z][a-zA-Z0-9]*)'
+
+style:
+  MagicNumber:
+    active: true
+    ignorePropertyDeclaration: true
+    ignoreAnnotation: true
+    ignoreEnums: true
+    ignoreNumbers: ['-1', '0', '1', '2']
+    ignoreExtensionFunctions: true
+    # Common Jetpack Compose color magic numbers
+    ignoreLocalVariableDeclaration: true
+    ignoreConstantDeclaration: true
+  ForbiddenComment:
+    active: true
+    severity: warning
+    comments: ['TODO:', 'FIXME:', 'STOPSHIP:']
+  UnusedPrivateMember:
+    active: true
+    ignoreAnnotated: ['Preview', 'StandardPreviews']
+
+build:
+  weights:
+    ForbiddenComment: 0
