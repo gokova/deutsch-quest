@@ -1,14 +1,15 @@
 ---
 title: "DeutschQuest v1 — PRD"
 template: prd
-version: 1.5.0
+version: 1.6.0
 status: final
 created: "2026-12-14"
-updated: "2026-12-14"
+updated: "2026-12-19"
 sources:
   - ../brief-deutsch-quest/brief-deutsch-quest.md (final product brief)
   - ../brief-deutsch-quest/sources-exercise-prompts.md (the 12 tested exercise prompts)
   - ../brief-deutsch-quest/sources-initial-vision.md (initial vision notes)
+  - ../ux-deutsch-quest/ux-system-deutsch-quest.md (UX system: multi-level sessions, keep-practising rule, theme preference)
 ---
 
 # DeutschQuest v1 — PRD
@@ -25,7 +26,7 @@ sources:
 - [Deferred decisions and risks](#deferred-decisions-and-risks)
 
 ## Problem and users
-Readers: the builder (Gokmen), coding agents, and later the product owner who slices epics. Builds on the [product brief](../brief-deutsch-quest/brief-deutsch-quest.md). New product: the repo is a fork of a starter template, and E01 reuses or deletes each of its sample modules.
+Readers: the builder (Gokmen), coding agents, and later the product owner who slices epics. Builds on the [product brief](../brief-deutsch-quest/brief-deutsch-quest.md); v1.6 folds in the settled decisions of the [UX system](../ux-deutsch-quest/ux-system-deutsch-quest.md) and [EXPERIENCE.md](../../docs/EXPERIENCE.md). New product: the repo is a fork of a starter template, and E01 reuses or deletes each of its sample modules.
 
 **Problem.** A former B2.2 learner has lost active German through lack of practice. The working method, tested tutor prompts pasted into Gemini, is tied to a desk; on a phone, long prompts are a hassle and practice rarely happens. Target: 30–60 minutes most days, plus 10–15 minute sessions in idle moments.
 
@@ -66,14 +67,14 @@ Measured from a local session log in the app unless stated; read once a month. G
 - Dismissed words per learned word keeps **Learned words (OKR-4)** honest.
 - Mix of levels practised keeps **Weak spots shrink (OKR-5)** honest against dropping to easier levels.
 
-**Accuracy:** closed exercises score correct items ÷ items. Open exercises (Micro-Story, Essay) score the tutor's rubric: Essay on the four CEFR criteria (0–5 each), Micro-Story on target words used, constraint applied, and errors per 100 words. Open-exercise scores trend separately and never mix with item accuracy.
+**Accuracy:** closed exercises score correct items ÷ items. Open exercises (Micro-Story, Essay) score the tutor's rubric: Essay on the four CEFR criteria (0–5 each), Micro-Story on target words used, constraint applied, and errors per 100 words. Open-exercise scores trend separately and never mix with item accuracy. Accuracy and **Weak spots shrink (OKR-5)** count each graded item at its own level, so a mixed-level session (e.g. A2+B1) splits cleanly per level.
 
 ## Scope and non-goals
 
 **In v1**
 - 8 text exercises: #1 Vocabulary Loop, #2 Lückentext, #3 Micro-Story, #7 Satzumformung, #8 Fehlersuche, #9 Der/Die/Das + Case Gauntlet, #11 Reading R/F/Text sagt nichts dazu, #12 Level Checkpoint Essay.
-- Onboarding and Settings: interface language, tutor language, Gemini key (stored encrypted).
-- Tap-to-configure setup, answers typed as chat text in all 8 exercises, keep-practising choices, topic guardrails.
+- Onboarding and Settings: interface language, tutor language, theme (System default, Dark, Light), Gemini key (stored encrypted).
+- Tap-to-configure setup with one or two neighbouring levels per session, answers typed as chat text in all 8 exercises, keep-practising choices, topic guardrails.
 - Resume and a short recent-session history.
 - Saved words and a home-screen quick-quiz widget on Android.
 - Progress signals: weak-spot tracker, vocabulary mastery, accuracy recorded.
@@ -131,21 +132,25 @@ Every epic inherits these.
 | Noun | What it is | Major states | Record held by |
 |---|---|---|---|
 | **Exercise** | One of the 8 exercise types: its default prompt and its setup options | available | App code (bundled) |
-| **Session** | One run of an exercise with the chosen options, topic and target words, its messages, timestamps and token counts | active → left → active … → finished; or expired | Local database |
+| **Session** | One run of an exercise with the chosen options (incl. 1 or 2 neighbouring levels, e.g. A2+B1), topic and target words, its messages, timestamps and token counts | active → left → active … → finished; or expired | Local database |
 | **Message** | One tutor or user turn in a session | — | Local database |
-| **Graded answer** | One graded item: the tutor splits each chat message into one result per item, with exercise, level, correct/incorrect or rubric score, and one mistake tag per correction | — | Local database; kept when its session expires |
+| **Graded answer** | One graded item: the tutor splits each chat message into one result per item, with exercise, its own level (one of the session's levels), correct/incorrect or rubric score, and one mistake tag per correction | — | Local database; kept when its session expires |
 | **Mistake category** | One entry of the fixed mistake list (below) | — | App code |
 | **Word** | One saved German word in its normal form, with meaning in the tutor language; "learned" means correct in the Android widget on 3 different days | saved → learned; or dismissed | Local database |
 | **Quiz answer** | One widget answer: word, correct or not, date | — | Local database |
-| **Settings** | Interface language, tutor language, default level | — | Local preferences |
+| **Settings** | Interface language, tutor language, theme preference (System default, Dark, Light; System follows the phone) | — | Local preferences |
 | **AI key** | The user's own provider key | missing → entered | Platform encrypted key store |
-| **Tutor reply** | What the AI returns per turn: chat text plus structured grading (score, mistake tags, words to save) | — | Not stored as such; split into Message, Graded answer, Word |
+| **Tutor reply** | What the AI returns per turn: chat text plus per-item structured grading (score, the item's level, mistake tags, words to save) | — | Not stored as such; split into Message, Graded answer, Word |
 
 **Fixed mistake list:** Gender and articles · Case endings · Adjective endings · Prepositions and their case · Verb conjugation · Tense and auxiliaries (haben/sein) · Word order (V2, verb at the end) · Separable verbs · Passive · Konjunktiv I/II · Connectors and clauses · Plural forms · Spelling and capitals · Word choice and collocations · Reading comprehension · Other.
 
 **Word normal form:** nouns as article + singular + plural ending (`der Tisch, -e`); verbs as infinitive + Perfekt auxiliary, separable prefix marked (`an|rufen (hat)`); everything else in base form. Merge key: normal form + word class, so `der See` and `die See` stay separate.
 
 **Important words outside the Vocabulary Loop:** at most 5 per session, in this order: words the user got wrong or did not know, then the exercise's own target words, then words the tutor marks as above the user's level.
+
+**Session levels:** a session holds one level or two neighbouring levels (A2+B1, never A2+B2); there is no default-level setting: setup remembers each exercise's last levels, and the first time uses the exercise prompt's defaults. Every graded item carries its own level, so the session summary shows a per-level split ("B1 4/4 · A2 2/4") and per-level trends stay honest. Levels change only in the setup sheet.
+
+**Keep-practising rule:** "Harder" keeps the same exercise and the same level(s) and raises difficulty within them (denser texts, rarer words, trickier options); it never changes the level, B2 included.
 
 **Session keeping:** the 5 most recent sessions stay in history; an unfinished session expires after 14 days. Expiry removes only messages; graded answers, words, and the session's topic and target words stay.
 
@@ -202,7 +207,7 @@ flowchart LR
 
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
-| **CAP-1 — Key and settings** | Onboarding, AI key setup and BYOK help, interface and tutor language, Settings screen | E01 | OKR-9 |
+| **CAP-1 — Key and settings** | Onboarding, AI key setup and BYOK help, interface and tutor language, theme preference, Settings screen | E01 | OKR-9 |
 | **CAP-2 — Exercise sessions** | Tap-to-configure setup, in-app answering, Tutor reply with grading, keep-practising choices | E01 (core + first exercise), E02 (other 7 exercises) | OKR-1, OKR-2, OKR-5 |
 | **CAP-3 — Tutor guardrails** | Keeps the tutor on task; guardrail test set run before release | E01 (rules + test set), E02 (per-exercise cases) | OKR-7 |
 | **CAP-4 — Resume and history** | Leave, resume, recent-session history, expiry | E03 | OKR-3, OKR-1 |
@@ -222,10 +227,11 @@ Saved for this epic:
 - Onboarding defaults languages to English with an easy "next".
 - Key step can be skipped, with a dialog that explains the app is BYOK and what the user must set up.
 - The same dialog opens from a help (?) icon on key setup.
-- A Settings screen edits all onboarding choices.
+- A Settings screen edits all onboarding choices and the theme (System default, Dark, Light).
 - Template sample modules are reused or deleted.
 - Adapt the Lückentext prompt into the shared prompt frame as the pattern for E02; the original prompts stay as reference.
-- Setup: level, count and focus are fixed chips; topic chips are AI suggestions generated in the background after each session and cached; a custom topic is always the last option.
+- Setup: level is multi-select, one or two neighbouring levels (e.g. A2+B1), pre-filled with the exercise's last levels (first time: the prompt's defaults); count and focus are fixed chips; topic chips are AI suggestions generated in the background after each session and cached; a custom topic is always the last option.
+- Keep-practising choices follow the keep-practising rule in Shared nouns: "Harder" never changes the level.
 
 ### E02: Exercise catalogue
 CAP-2, CAP-3. The other 7 text exercises on the E01 core, each with its prompt adapted into the shared frame, its tap-to-configure options, grading and mistake tags. Check: every exercise runs to the end on both platforms. Moves OKR-1, OKR-2, OKR-5, OKR-7. Needs E01.
@@ -245,6 +251,7 @@ Saved for this epic:
 CAP-7, CAP-8 (shows). Weak-spot tracker, learned words, accuracy trend, minimal OKR readout. Check: every shown number recalculates from stored records. Moves OKR-5, OKR-4, OKR-1. Needs E01, E04.
 Saved for this epic:
 - The accuracy trend appears after 5 sessions of the same exercise and level.
+- Accuracy trends and weak spots group graded items by each item's own level, so mixed-level sessions feed each level's trend separately.
 
 **First epic:** E01, with Lückentext as its exercise: single round and easy to grade. Every other epic builds on its key setup, session core, Tutor reply and CI. E01 is the largest epic; Gokmen chose to keep it whole and design the AI contract first, because that contract also shapes E02 and the v2 providers.
 
@@ -253,7 +260,7 @@ Saved for this epic:
 | ID | Decision or question | Owner | Needed by |
 |---|---|---|---|
 | **OQ-1 — OKR readout** | Keep, change into metrics useful for every user, or remove the owner-facing readout | Gokmen | After the first month of use |
-| **OQ-2 — AI contract** | Provider abstraction, Tutor reply format (chat text + per-item structured grading) and the shared prompt frame (rules, guardrails, output format), so ChatGPT and Claude slot in later | Architect | Before E01 build starts |
+| **OQ-2 — AI contract** | Provider abstraction, Tutor reply format (chat text + per-item structured grading) and the shared prompt frame (rules, guardrails, output format), so ChatGPT and Claude slot in later. The contract must tag each graded item with its own level, so mixed-level sessions split cleanly in the summary and per-level trends | Architect | Before E01 build starts |
 | **OQ-3 — Guardrail test set** | The 30 off-topic and injection attempts behind OKR-7 | E01 | Before E01 is done |
 | **OQ-5 — Band check** | Confirm or move the Passable and Excellent bands | Gokmen | After the first month of use |
 
