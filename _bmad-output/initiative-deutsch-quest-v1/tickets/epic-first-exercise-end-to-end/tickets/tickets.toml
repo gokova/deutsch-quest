@@ -1,0 +1,82 @@
+# E01 stories in build order. 1a lays the foundation with no AI call; 1b is the walking skeleton round trip;
+# 2 and 3 can run side by side; 4 shares the session code with 3. Design: arch-epic-first-exercise-end-to-end/.
+
+[[entry]]
+id = "1a"
+type = "story"
+title = "Lay the app foundation"
+description = "The app builds and runs on Android 7+ and iOS 16+ in the Night gym theme, opens a Room 3 database on both platforms, and saves a Gemini key encrypted from a bare key screen, with no AI call yet. It deletes the template and turns on both CI jobs; Gokmen marks them required on main."
+verify = "On an Android phone and the iOS simulator, a first launch opens the key screen in Night gym, a saved key shows masked and Practice opens; ci.yml passes both jobs."
+covers = ["E01-REQ-13", "E01-REQ-15", "E01-REQ-16", "E01-REQ-17", "E01-REQ-18", "E01-REQ-19"]
+okrs = []
+invariants = ["INV-5", "INV-7", "INV-14", "INV-15"]
+context = ["docs/DESIGN.md", "docs/EXPERIENCE.md", "_bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md", "_bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md"]
+references = ["design — docs/DESIGN.md", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#codebase-grounding", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#data-schema-and-migrations", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#spine-impact-and-deferred", "architecture — _bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md (AD-1, AD-2, AD-9, AD-11, AD-12, AD-15, AD-16, AD-17, AD-20)"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = "1b"
+type = "story"
+title = "Play one Lückentext round trip"
+description = "A live contract probe first proves Gemini follows the Tutor reply schema, then Gokmen taps Lückentext and plays one round with fixed first-time options until the summary card, with every item graded and explained. Gokmen supplies the key for the probe and the device run."
+verify = "The probe passes 9 of 10 opening replies on the first attempt, and on an Android phone and the iOS simulator a Lückentext session runs from Start to the summary card."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-14"]
+okrs = ["OKR-2"]
+invariants = ["INV-3", "INV-4", "INV-6", "INV-7", "INV-8", "INV-9", "INV-13", "INV-15", "INV-17"]
+context = ["docs/DESIGN.md", "docs/EXPERIENCE.md", "_bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md", "_bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md", "_bmad-output/brief-deutsch-quest/sources-exercise-prompts.md"]
+references = ["design — docs/DESIGN.md", "design — docs/EXPERIENCE.md#component-patterns", "design — docs/EXPERIENCE.md#state-patterns", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#story-seam-contracts", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#component-and-state-flows", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#ai-and-probabilistic-boundaries", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md (AD-21 to AD-25, AD-27)", "architecture — _bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md (AD-3 to AD-8, AD-10, AD-18, AD-19)", "source — _bmad-output/brief-deutsch-quest/sources-exercise-prompts.md, section 2"]
+after = ["1a"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Friends set up the app on their own"
+description = "A friend builds from the README, passes the 3-step onboarding, adds or skips the key with BYOK help, and edits every choice later in Settings. A person times one fresh install on a clean device."
+verify = "A timed fresh install on a clean device reaches the first Lückentext question with its own key in 10 minutes or less."
+covers = ["E01-REQ-20", "E01-REQ-21", "E01-REQ-22", "E01-REQ-23", "E01-REQ-24", "E01-REQ-25", "E01-REQ-26", "E01-REQ-27", "E01-REQ-28", "E01-REQ-29", "E01-REQ-30"]
+okrs = ["OKR-9"]
+invariants = ["INV-5", "INV-7", "INV-15"]
+context = ["docs/DESIGN.md", "docs/EXPERIENCE.md", "_bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md", "_bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md"]
+references = ["design — docs/EXPERIENCE.md#information-architecture", "design — docs/EXPERIENCE.md#key-flows", "design — docs/DESIGN.md", "architecture — _bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md (AD-9, AD-20)", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#spine-impact-and-deferred"]
+after = ["1b"]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Set up Lückentext and keep practising"
+description = "The setup sheet remembers each choice, offers neighbouring levels, Standard, Hard or Mixed mode, and cached topic and grammar-focus chips, and the summary's keep-practising chips start the next round in seconds without repeating recent content."
+verify = "After a finished session, Harder starts a new round at the same levels, and the setup sheet reopens with the last choices and new topic chips."
+covers = ["E01-REQ-31", "E01-REQ-32", "E01-REQ-33", "E01-REQ-34", "E01-REQ-35", "E01-REQ-36", "E01-REQ-37", "E01-REQ-38", "E01-REQ-39", "E01-REQ-40", "E01-REQ-41", "E01-REQ-42", "E01-REQ-55", "E01-REQ-56", "E01-REQ-57"]
+okrs = ["OKR-2"]
+invariants = ["INV-8", "INV-15", "INV-16", "INV-18"]
+context = ["docs/DESIGN.md", "docs/EXPERIENCE.md", "_bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md", "_bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md"]
+references = ["design — docs/EXPERIENCE.md#component-patterns", "design — docs/EXPERIENCE.md#key-flows", "design — docs/DESIGN.md", "architecture — _bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md (AD-4, AD-7)", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#story-seam-contracts", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#data-schema-and-migrations", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md (AD-21, AD-22)"]
+after = ["1b"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "The tutor holds up when things go wrong"
+description = "Failed, rate-limited, malformed and key-rejected calls keep the typed answer and say what to do next, the Session row records the OKR timings and tokens, and the 30-attempt guardrail set runs in a manual job. Gokmen approves the 30 attempts, adds the key secret and runs the job."
+verify = "With airplane mode on, a sent answer shows Retry and survives an app kill; the guardrail job passes 28/30 or better."
+covers = ["E01-REQ-43", "E01-REQ-44", "E01-REQ-45", "E01-REQ-46", "E01-REQ-47", "E01-REQ-48", "E01-REQ-49", "E01-REQ-50", "E01-REQ-51", "E01-REQ-52", "E01-REQ-53", "E01-REQ-54"]
+okrs = ["OKR-1", "OKR-2", "OKR-7", "OKR-8"]
+invariants = ["INV-1", "INV-2", "INV-9", "INV-11", "INV-12", "INV-15"]
+context = ["docs/EXPERIENCE.md", "_bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md", "_bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md"]
+references = ["design — docs/EXPERIENCE.md#state-patterns", "architecture — _bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md (AD-14, AD-15, AD-18, AD-19)", "architecture — _bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md#ai-and-probabilistic-boundaries", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#component-and-state-flows", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md#ai-and-probabilistic-boundaries", "architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md (AD-21, AD-23, AD-26, AD-27)"]
+after = [3]
+hitl = true
+risk = "high"
+refine = true

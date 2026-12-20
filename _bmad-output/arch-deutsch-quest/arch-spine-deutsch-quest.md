@@ -1,7 +1,7 @@
 ---
 title: "DeutschQuest v1 — Architecture Spine"
 template: arch-spine
-version: 1.1.1
+version: 1.2.0
 status: final
 created: "2026-12-20"
 updated: "2026-12-20"
@@ -14,6 +14,7 @@ sources:
   - ../../AGENTS.md (repo rules: Clean Architecture, MVI, Koin, detekt)
   - live repo on branch feature/product-planning (modules, version catalog, manifest, iOS config)
   - spine review Q&A with Gokmen, 2026-12-20 (word candidates, unfinished turns, model retirement, platform floors, reply fields, item counts)
+  - ../initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md (E01 epic design, AD-21 to AD-27; v1.2.0 clarifications)
 ---
 
 # DeutschQuest v1 — Architecture Spine
@@ -115,12 +116,12 @@ flowchart TD
 | Render links or markup in AI text | no | Plain text only, links not tappable (INV-3, INV-4) |
 
 **Fallbacks.**
-- IF the reply fails schema or ledger validation, THEN the app retries the same request once. IF the retry fails, THEN the app shows the "AI call failed" state with Retry and keeps the typed answer (INV-12).
+- IF the reply fails schema or ledger validation, THEN the practice turn pipeline retries the same request once (E01 AD-21; `:core:ai` cannot see the ledger). IF the retry fails, THEN the app shows the "AI call failed" state with Retry and keeps the typed answer (INV-12).
 - IF the provider returns a rate-limit or transient error, THEN the app retries with exponential backoff, at most 2 retries, then shows the same failed state. `CancellationException` is never caught.
 - IF the provider rejects the key, THEN the app shows a key error that links to key setup.
 - IF the provider reports that the model does not exist, THEN the app shows the "model retired" error (AD-19).
 
-**Spend and loop rails.** One model call per user send, plus at most 1 validation retry and 2 transient retries. A fixed max output tokens per call. No agent loops and no tools. Model id and thinking level live in one config object in `:core:ai`. The low thinking level serves the time-to-first-question bound (OKR-2) [ASSUMPTION: latency of the current Flash model at low thinking fits ≤30 s for a first question; E01 measures it].
+**Spend and loop rails.** One model call per user send on the happy path. At most 2 attempts per send (1 validation retry), and each attempt makes at most 3 HTTP calls (2 transient retries), so the worst case is 6 calls (E01 AD-21). A fixed max output tokens per call. No agent loops and no tools. Model id and thinking level live in one config object in `:core:ai`. The low thinking level serves the time-to-first-question bound (OKR-2) [ASSUMPTION: latency of the current Flash model at low thinking fits ≤30 s for a first question; E01 measures it].
 
 **Eval gate.** The guardrail test set (OQ-3) runs in the manual `guardrail.yml` job before each version tag and after each model change. Passable is 28/30 (OKR-7).
 
@@ -156,13 +157,13 @@ flowchart TD
 ### AD-5 — Tutor reply is schema-forced JSON [ADOPTED]
 - **Binds:** E01, E02
 - **Prevents:** parsing grades out of free text, and grading cards drawn differently per exercise.
-- **Rule:** Every call sets JSON output with a response schema ([Gemini structured outputs](https://ai.google.dev/gemini-api/docs/generate-content/structured-output)). The reply has optional parts: `text`, `items` (id + hidden level), `grades` (item id, correct or rubric score, `correctAnswer`, `userAnswer`, reason, mistake category), `words` (normal form), `pinned` (reading text). The app draws the grading and summary cards only from `grades`.
+- **Rule:** Every call sets JSON output with a response schema ([Gemini structured outputs](https://ai.google.dev/gemini-api/docs/generate-content/structured-output)). The reply has optional parts: `text`, `items` (id + hidden level), `grades` (item id, correct or rubric score, `correctAnswer`, `userAnswer`, reason, mistake category), `words` (normal form + word class, the AD-3 merge key), `pinned` (reading text), `topic` and `targetWords` (stored per session for INV-18). Every field is required; unused parts are empty (E01 AD-24). The app draws the grading and summary cards only from `grades`.
 
 ### AD-6 — Exercise item ledger with hidden levels [ADOPTED]
 - **Binds:** E01, E02, E03, E06
 - **Prevents:** grading that changes a level, level tags shown inside the exercise, and the tutor wrongly ending a session.
 - **Rule:** WHEN a reply sets items, the app stores each Exercise item with its level. A grade takes its level from the stored item. The UI never shows an item's level during the exercise; the per-level split shows only in the summary and Progress. The app marks the session finished WHEN the exercise's expected-item rule is met AND every stored item has a grade. A multi-stage exercise is therefore not finished after its first stage.
-- **Rule:** Each exercise definition declares its expected-item rule (Lückentext: the chosen count; Vocabulary Loop: words × 3 stages; Essay: 1 rubric item). The app validates the items of each reply against that rule.
+- **Rule:** Each exercise definition declares its expected-item rule (Lückentext: exactly the chosen count, set once by the item-setting reply, per E01 AD-22; Vocabulary Loop: words × 3 stages; Essay: 1 rubric item). The app validates the items of each reply against that rule.
 
 ### AD-7 — Five-layer prompt frame, English only [ADOPTED]
 - **Binds:** E01, E02
@@ -366,4 +367,6 @@ Word has no relation to Session: candidates become Words by merge key (AD-3), an
 | Library versions and alternatives | Any story | Gokmen allows updating template versions or swapping in better libraries; record a swap as a new AD |
 
 ## Open questions
+v1.2.0 (2026-12-20): the E01 epic design clarified AD-5 (reply fields), AD-6 (Lückentext exact count) and the retry rails. No AD changed its intent.
+
 None open at the spine level. The PRD follow-ups (Exercise item, OKR-2 open kind, word candidates, platform floors) landed in PRD v1.8.2. The EXPERIENCE.md follow-ups (chip ✕ rule, composer line, resumed and model-retired states, hidden language row) landed on 2026-12-20. Sally decided that a candidate already in Words, or dismissed, is hidden from the summary chips.

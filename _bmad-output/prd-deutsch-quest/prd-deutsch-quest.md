@@ -1,7 +1,7 @@
 ---
 title: "DeutschQuest v1 — PRD"
 template: prd
-version: 1.8.3
+version: 1.8.4
 status: final
 created: "2026-12-14"
 updated: "2026-12-20"
@@ -157,7 +157,7 @@ Every epic inherits these.
 
 **Word candidates:** the session summary shows the session's words as candidates. A candidate whose word already exists merges and adds nothing. The remaining candidates save automatically when the user leaves the summary (keep-practising chip, back, or starting another exercise); if the app is killed first, they save at the next app start. Words are never linked to sessions, so ✕ on a chip never has anything to undo.
 
-**Session levels:** a session holds one level or two neighbouring levels (A2+B1, never A2+B2); there is no default-level setting: setup remembers each exercise's last levels, and the first time uses the exercise prompt's defaults. Every Exercise item carries its own hidden level, set when the tutor writes it and inherited by its grade, so the session summary shows a per-level split ("B1 4/4 · A2 2/4") and per-level trends stay honest. Levels change only in the setup sheet.
+**Session levels:** a session holds one level or two neighbouring levels (A2+B1, never A2+B2); there is no default-level setting: setup remembers each exercise's last levels, and the first time preselects A1. Every Exercise item carries its own hidden level, set when the tutor writes it and inherited by its grade, so the session summary shows a per-level split ("B1 4/4 · A2 2/4") and per-level trends stay honest. Levels change only in the setup sheet.
 
 **Keep-practising rule:** "Harder" keeps the same exercise and the same level(s) and raises difficulty within them (denser texts, rarer words, trickier options); it never changes the level, B2 included.
 
@@ -242,7 +242,7 @@ Saved for this epic:
 - Template sample modules are reused or deleted.
 - Backup stays off and the schema stays volatile until the first version tag; that release turns backup on (database and settings, key excluded) and starts migrations.
 - Adapt the Lückentext prompt into the shared prompt frame as the pattern for E02; the original prompts stay as reference.
-- Setup: level is multi-select, one or two neighbouring levels (e.g. A2+B1), pre-filled with the exercise's last levels (first time: the prompt's defaults); count and focus are fixed chips; topic chips are AI suggestions generated in the background after each session and cached; a custom topic is always the last option.
+- Setup: level is multi-select, one or two neighbouring levels (e.g. A2+B1), pre-filled with the exercise's last levels (first time: A1); count chips are fixed, first time the middle option (Lückentext: 8 of 6/8/10); Lückentext adds a mode row (Standard, Hard, Mixed; first time Standard); focus and topic chips start from presets, then are AI suggestions generated in the background after each session and cached; focus ends with "Tutor picks" and Custom, and a custom topic is always the last option.
 - Keep-practising choices follow the keep-practising rule in Shared nouns: "Harder" never changes the level.
 
 ### E02: Exercise catalogue
