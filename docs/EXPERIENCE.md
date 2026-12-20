@@ -1,11 +1,12 @@
 ---
 name: DeutschQuest
 status: final
-updated: 2026-12-19
+updated: 2026-12-20
 sources:
   - ../_bmad-output/prd-deutsch-quest/prd-deutsch-quest.md
   - ../_bmad-output/brief-deutsch-quest/brief-deutsch-quest.md
   - ../_bmad-output/ux-deutsch-quest/ux-system-deutsch-quest.md
+  - ../_bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md
 ---
 
 # DeutschQuest · Experience spine
@@ -63,19 +64,19 @@ Behaviour only. Visual specs are in DESIGN.md#components.
 | Setup sheet | Opens with the exercise's last choices pre-selected (first time: the prompt's defaults; there is no default-level setting). Rows are chips: **Level** (multi-select, at most two neighbouring levels, e.g. A2+B1; tapping a non-neighbouring level starts a new selection with just that level), **Count**, **Focus** where the exercise has one, **Topic** (AI suggestions cached after each session, "Custom" always last, which opens an inline text field). One Go button: **Start**. |
 | Starting while another session is active | No confirmation. The active session moves to Recent as Left (INV-16), and a snackbar says "{exercise} saved to Recent". |
 | Pinned exercise text | Shown for exercises with a source text (Lückentext, Fehlersuche, Lesen, Satzumformung sets). Collapsed to about 3 lines; "Full text ▾" expands it in place and scrolls independently of the chat. |
-| Composer | Free text in every exercise. Enter adds a new line and never sends. Sending happens only with the Send button. Grows to 6 lines, then scrolls. Placeholder: "Your answers, one per line…". Essay and Micro-Story show an expand icon that opens a full-screen editor with the same text. Text survives leaving, failures and process death (INV-12). |
+| Composer | Free text in every exercise. Enter adds a new line and never sends. Sending happens only with the Send button. Grows to 6 lines, then scrolls. Placeholder: "Your answers, one per line…". Essay and Micro-Story show an expand icon that opens a full-screen editor with the same text. The draft survives leaving the session and failed sends while the app is running. It is held in memory only, so it is lost if the system kills the app. A sent answer is stored at once and always survives (INV-12, AD-18). |
 | Grading card | Appears under the tutor's reply when the reply carries structured grading. One row per item, always fully expanded: glyph, item number and correct answer, "(you wrote …)" for wrong ones, the reason, and for wrong ones the mistake category (INV-13, INV-17). Mixed-level sessions show nothing extra per row, but each graded item is stored with its own level. |
 | Tutor links | Shown as plain, non-tappable text (INV-3, INV-4). |
-| Session summary card | Appended to the chat when the last item is graded. It shows the score (items) or rubric scores (Essay: 4 criteria 0–5; Micro-Story: target words, constraint, errors per 100 words), never mixed. For mixed levels it shows a per-level split ("B1 4/4 · A2 2/4"). Below that: saved-word chips (at most 5 outside the Vocabulary Loop), then keep-practising chips. |
-| Saved-word chip ✕ | Removes that word from this session's saves. A brand-new word is not stored. A word merged into an existing entry only loses this session's contribution, and the existing entry stays. An Undo snackbar appears for 5 s. |
+| Session summary card | Appended to the chat when the last item is graded. It shows the score (items) or rubric scores (Essay: 4 criteria 0–5; Micro-Story: target words, constraint, errors per 100 words), never mixed. For mixed levels it shows a per-level split ("B1 4/4 · A2 2/4"). Below that: saved-word chips (at most 5 outside the Vocabulary Loop), then keep-practising chips. The word chips show only new words: a candidate already in Words (it merges silently) or dismissed earlier is hidden. So there can be fewer than 5, and with none the row is not shown. |
+| Saved-word chip ✕ | The chips are candidates, not saved words yet. ✕ drops that candidate, and nothing is saved for it. An Undo snackbar appears for 5 s. The remaining candidates are saved to Words when the user leaves the summary (a keep-practising chip, back, or starting another exercise). If the app is killed first, they are saved at the next app start (AD-3). |
 | Keep-practising chips | **Repeat** (same options, fresh content), **Harder** (same exercise and the same levels, never a level change, including at B2: the tutor raises difficulty with denser texts, rarer words and trickier options; levels change only in the setup sheet), **New topic** (same options, opens the setup sheet on the Topic row), **Other exercise** (back to Practice). |
-| Leaving a session | Back with no confirmation: the session becomes Left and appears first in Recent. |
+| Leaving a session | Back with no confirmation: the session becomes Left and appears first in Recent. Leaving a finished session's summary saves its remaining word candidates. |
 | Session review | Read-only chat with grading. A footer with a secondary button "Repeat with these settings". |
 | Words list | Filter chips: Android shows **Not asked yet · Practising · Learned · Dismissed**; iOS (no widget in v1) shows **Saved · Dismissed**. Search above the chips matches the normal form and the meaning. Newest first. |
-| Not interested | Swipe a word row, or use its ⋯ menu, to dismiss it. It leaves the widget quiz at once, and a snackbar with Undo appears. Restore from the Dismissed filter or the detail sheet. |
-| Word detail sheet | Normal form, meaning in the tutor language, source exercise and date, quiz answers by day (Android), plus a Dismiss or Restore button. |
+| Not interested | Swipe a word row, or use its ⋯ menu, to dismiss it. It leaves the widget quiz at once, and a snackbar with Undo appears. Restore from the Dismissed filter or the detail sheet. A dismissed word is kept (soft delete), so later sessions never save it or offer it as a chip again. |
+| Word detail sheet | Normal form, meaning in the tutor language, the exercise and date it was first saved from, quiz answers by day (Android), plus a Dismiss or Restore button. |
 | Progress tab | Two stat tiles: practice days this month and learned words (iOS: saved words). Weak spots: the top categories with a trend versus last month. Accuracy: one row per exercise and level, shown once 5 sessions exist, until then "{n} more sessions to show a trend". Usage (time to first question, token cost estimate): visible to everyone, collapsed by default, temporary until v2 or v3 (OQ-1). |
-| Settings | Interface language (opens the OS per-app language setting), tutor language, **Theme: System · Dark · Light** (default System, which always follows the phone's setting), Gemini key (masked, Replace, Remove, (?) opens the BYOK dialog), app version. |
+| Settings | Interface language (Android 13+ and iOS: opens the OS per-app language setting; below Android 13 the row is hidden and the app follows the phone's language, AD-20), tutor language, **Theme: System · Dark · Light** (default System, which always follows the phone's setting), Gemini key (masked, Replace, Remove, (?) opens the BYOK dialog), app version. |
 
 ## State Patterns
 
@@ -87,8 +88,10 @@ Behaviour only. Visual specs are in DESIGN.md#components.
 | Waiting for the first question | Session | Opens immediately with the header and setup summary, and a tutor bubble with a typing indicator. No full-screen spinner. |
 | Waiting for grading | Session | The user bubble is shown at once, then a typing indicator. The Send button is disabled while waiting. |
 | AI call failed | Session | Under the user bubble: "Couldn't reach Gemini. Your answer is still here." with **Retry**. The typed text and session state are kept (INV-12). |
+| Resumed with an unanswered answer | Session | When a session opens and its last message is the user's (no reply arrived, or the call failed), that bubble shows "No reply to this answer yet." with **Retry**, the same treatment as a failed call. It is never re-sent without a tap (AD-18). |
 | Free-tier limit (rate limit) | Session | "Gemini's free limit is used up for now. Try again in a minute, or use a paid key." with **Retry**. |
 | Key rejected | Session, Settings | "Gemini didn't accept this key." with **Check key**, which goes to the key field. |
+| Model retired | Session | "This Gemini model was retired. Update the app to keep practising." No Retry, because retrying can't help. Your answer is still kept, and Practice, Words and Progress still work (AD-19). |
 | Offline | Session start, send | Same as a failed call. Practice, Words and Progress still work from local data. |
 | Off-topic request | Session | The tutor declines in one sentence and restates the step (INV-2). No special UI. |
 | Session expired | Recent | It disappears. Its graded answers, words and topics stay. |
@@ -135,10 +138,10 @@ No formal WCAG audit is in scope. This is the basic legibility floor:
 4. Types three answers on three lines and tap **Send**. The grading card shows ✓ ✗ ✓, each with its reason.
 5. The tram arrives, so they go back. The session is saved as Left, at the top of Recent.
 6. At home, they tap **Resume** on the Recent row. The chat, pinned text and their position are all there.
-7. They finish. The summary card shows "6 / 8 · B1 4/4 · A2 2/4" and saves 4 words. They drop "der Ball, -e" with ✕.
-8. **Climax:** they tap **Harder** and are back in a fresh round within seconds.
+7. They finish. The summary card shows "6 / 8 · B1 4/4 · A2 2/4" and offers 4 new words. They drop "der Ball, -e" with ✕.
+8. **Climax:** they tap **Harder** and are back in a fresh round within seconds. The other 3 words were saved as they left the summary.
 
-Failure path: at step 4 the network drops, so "Couldn't reach Gemini. Your answer is still here." appears. They tap Retry later and nothing was lost.
+Failure path: at step 4 the network drops, so "Couldn't reach Gemini. Your answer is still here." appears. They tap Retry later and nothing was lost. If the phone kills the app in between, the sent answer comes back with Retry when they resume.
 
 ### Flow 2: A friend's first run (Deniz, UJ-2 "Friend's first run")
 
@@ -152,7 +155,7 @@ Alternative: at step 2 Deniz taps **Skip**. The BYOK dialog explains that the ap
 
 ### Flow 3: Words come back (Gokmen, UJ-3 "Words come back")
 
-1. After sessions, important words are saved and merged by normal form.
+1. After sessions, the new words they kept on the summary are saved and merged by normal form.
 2. On Android, the home-screen widget quizzes them over several days.
 3. In **Words**, Gokmen opens *Not asked yet*, spots "die Daseinsvorsorge", which they don't care about, and swipe it to dismiss. Undo shows for 5 s.
 4. **Climax:** in *Learned*, they see words that came back three days in a row.

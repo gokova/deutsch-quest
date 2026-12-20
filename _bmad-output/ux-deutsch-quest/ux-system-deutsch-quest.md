@@ -4,7 +4,7 @@ template: ux-system
 version: 1.0.0
 status: final
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 companions: [../../docs/DESIGN.md, ../../docs/EXPERIENCE.md]
 sources:
   - ../prd-deutsch-quest/prd-deutsch-quest.md (final PRD)
@@ -57,9 +57,9 @@ Tram-stop session (UJ-1), friend's first run (UJ-2), words come back (UJ-3), che
 
 | Question | Owner | Revisit when |
 |---|---|---|
-| Multi-level sessions change the PRD, which assumed one level per session. The AI contract (OQ-2) must tag each graded item with its own level so per-level accuracy stays honest. | Architect, with John updating the PRD | Before the E01 build |
 | Usage readout is temporary (OQ-1). | Gokmen | v2 / v3 |
 
 **Resolved with Gokmen (2026-12-19):**
+- **Per-item levels:** closed 2026-12-20 by the [architecture spine](../arch-deutsch-quest/arch-spine-deutsch-quest.md) (AD-6). Each Exercise item carries a hidden level, set when the tutor writes it and never shown during the exercise. The PRD (v1.8) holds the multi-level session model.
 - **Harder** never changes the level, B2 included. It raises difficulty within the chosen levels, and levels change only in the setup sheet.
 - **Theme:** Settings offers System (default, follows the phone), Dark and Light. This adds a theme preference to the PRD's Settings noun.
