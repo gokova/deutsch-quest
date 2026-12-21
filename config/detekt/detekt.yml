@@ -16,6 +16,11 @@ style:
     # Common Jetpack Compose color magic numbers
     ignoreLocalVariableDeclaration: true
     ignoreConstantDeclaration: true
+  # E01-REQ-15: colours and sizes come from :core:ui tokens, never from feature code.
+  ForbiddenImport:
+    active: true
+    forbiddenPatterns: '^androidx\.compose\.ui\.unit\.(dp|sp|Dp|TextUnit|\*)$|^androidx\.compose\.ui\.graphics\.(Color|\*)$'
+    excludes: ['**/core/ui/**/theme/**']
   ForbiddenComment:
     active: true
     severity: warning

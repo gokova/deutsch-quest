@@ -25,14 +25,11 @@ data class Spacing(
     val extraExtraLarge: Dp = 48.dp,
     val huge: Dp = 64.dp,
     // Semantic tokens
-    val screenHorizontal: Dp = 24.dp,
-    val detailsHorizontal: Dp = 16.dp,
+    val screenHorizontal: Dp = 20.dp,
     val sheetHorizontal: Dp = 20.dp,
+    val cardPadding: Dp = 12.dp,
     val minTouchTarget: Dp = 48.dp,
-    val cardPadding: Dp = 16.dp,
-    val badgePaddingHorizontal: Dp = 6.dp,
-    val badgePaddingVertical: Dp = 2.dp,
-    val progressBarHeight: Dp = 6.dp,
+    val progressBarHeight: Dp = 8.dp,
 )
 
 val LocalSpacing = staticCompositionLocalOf { Spacing() }

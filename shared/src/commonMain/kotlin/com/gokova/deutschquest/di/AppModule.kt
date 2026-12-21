@@ -1,12 +1,25 @@
 package com.gokova.deutschquest.di
 
-import com.gokova.deutschquest.feature.template.di.templateFeatureModule
+import com.gokova.deutschquest.core.database.databaseModule
+import com.gokova.deutschquest.core.security.securityModule
+import com.gokova.deutschquest.feature.onboarding.di.onboardingFeatureModule
+import com.gokova.deutschquest.navigation.StartViewModel
 import org.koin.core.context.startKoin
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
+
+internal val appModule =
+    module {
+        viewModelOf(::StartViewModel)
+    }
 
 val appModules =
     listOf(
-        templateFeatureModule,
+        securityModule,
+        databaseModule,
+        onboardingFeatureModule,
+        appModule,
     )
 
 fun initKoin(config: KoinAppDeclaration? = null) {

@@ -14,4 +14,13 @@ class SpacingTest {
         assertEquals(24.dp, spacing.large)
         assertTrue(spacing.medium < spacing.large)
     }
+
+    @Test
+    fun defaultSpacing_hasNightGymSemanticTokens() {
+        val spacing = Spacing()
+        assertEquals(20.dp, spacing.screenHorizontal)
+        assertEquals(12.dp, spacing.cardPadding)
+        assertEquals(8.dp, spacing.progressBarHeight)
+        assertEquals(48.dp, spacing.minTouchTarget)
+    }
 }
