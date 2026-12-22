@@ -44,13 +44,15 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(project(":core:ui"))
-            implementation(project(":feature:template"))
+            implementation(project(":core:security"))
+            implementation(project(":core:database"))
+            implementation(project(":feature:onboarding"))
+            implementation(project(":feature:practice"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
-            implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
 
             implementation(libs.androidx.lifecycle.viewmodelCompose)
@@ -58,6 +60,7 @@ kotlin {
 
             implementation(libs.androidx.navigation.compose)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
 
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
@@ -65,6 +68,13 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.compose.uiTest)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.androidx.compose.uiTestManifest)
+            implementation(libs.koin.android)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)

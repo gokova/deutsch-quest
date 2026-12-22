@@ -26,12 +26,13 @@ deutsch-quest/
 ├── iosApp/                             # Xcode project (SwiftUI ContentView, iOSApp)
 ├── shared/                             # Shared framework & root UI aggregator (App, NavHost, Koin init)
 ├── core/
-│   └── ui/                             # KMP library: Theme tokens, Color, Shape, Spacing, Type, @StandardPreviews
+│   ├── ui/                             # KMP library: Night gym theme tokens, fonts, @StandardPreviews
+│   ├── security/                       # KMP library: encrypted API key store (Android Keystore, iOS Keychain)
+│   └── database/                       # KMP library: the one Room 3 database, entities and DAOs
 └── feature/
-    └── template/                       # Starter template module (replace or remove when real feature modules are created)
+    ├── onboarding/                     # KMP library: Gemini key screen
+    └── practice/                       # KMP library: Practice screen
 ```
-
-> **Note on `:feature:template`:** This module is retained temporarily from the project starter as a reference for Clean Architecture + MVI structure. Replace or remove it once the real feature modules are finalized.
 
 ---
 
@@ -40,6 +41,7 @@ deutsch-quest/
 - **Language:** Kotlin 2.4 / Kotlin Multiplatform (`com.gokova.deutschquest`)
 - **UI Toolkit:** Compose Multiplatform (JetBrains 1.12.x) & Material 3 (design baseline in [docs/DESIGN.md](docs/DESIGN.md))
 - **Architecture:** Clean Architecture + MVI UDF (`StateFlow` + buffered `Channel` events)
+- **Storage:** Room 3 with the bundled SQLite driver (`androidx.room3`); the API key is encrypted with the Android Keystore or kept in the iOS Keychain
 - **Dependency Injection:** Koin (`koin-compose` & `koin-compose-viewmodel`)
 - **Navigation:** Jetpack Navigation Compose Multiplatform with Kotlinx Serialization type-safe routes
 - **Resources:** Compose Multiplatform Resources (`composeResources/` generating type-safe `Res`)
@@ -56,3 +58,5 @@ Run unit tests, static analysis, and Android debug build locally:
 ./gradlew detekt
 ./gradlew assembleDebug
 ```
+
+CI (`.github/workflows/ci.yml`) runs the same three checks on Linux and the iOS simulator tests on macOS for every pull request and push.

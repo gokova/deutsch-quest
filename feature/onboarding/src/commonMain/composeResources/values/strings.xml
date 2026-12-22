@@ -1,0 +1,8 @@
+<resources>
+    <string name="key_title">Gemini key</string>
+    <string name="key_description">Paste your Gemini API key. DeutschQuest keeps it encrypted on this device.</string>
+    <string name="key_field_label">API key</string>
+    <string name="key_save">Save key</string>
+    <string name="key_save_failed">Could not save the key. Try again.</string>
+    <string name="key_saved_label">Saved key: %1$s</string>
+</resources>

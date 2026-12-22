@@ -30,4 +30,7 @@ dependencyResolutionManagement {
 include(":androidApp")
 include(":shared")
 include(":core:ui")
-include(":feature:template")
+include(":core:security")
+include(":core:database")
+include(":feature:onboarding")
+include(":feature:practice")

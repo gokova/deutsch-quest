@@ -199,7 +199,7 @@ The palette is near-neutral greys plus one accent and two grading colours. Each 
 - **Ink**: `ink-primary` for titles and answers, `ink-body` for long German text (pinned exercise text, reading passages), `ink-secondary` for descriptors, timestamps and grading reasons.
 - **Correct (`correct`) and wrong (`wrong`)** colour only the ✓ and ✗ glyphs, the mistake-category label and the weak-spot bars. A wrong row also gets `wrong-tint` behind it with `on-wrong-tint` reason text. Never fill a whole message or button with them.
 
-**Material 3 mapping** (in `:core:ui` `Color.kt` / `Theme.kt`):
+**Material 3 mapping** (in `:core:ui` `DeutschQuestColors.kt` / `ExtendedColors.kt` / `Theme.kt`):
 
 | M3 role | Dark | Light |
 |---|---|---|
