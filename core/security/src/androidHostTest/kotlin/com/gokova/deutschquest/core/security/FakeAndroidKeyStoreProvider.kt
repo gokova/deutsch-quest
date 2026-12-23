@@ -46,7 +46,10 @@ object FakeAndroidKeyStoreProvider {
     }
 
     class FakeKeyStoreSpi : KeyStoreSpi() {
-        override fun engineGetKey(alias: String, password: CharArray?): Key? = keys[alias]
+        override fun engineGetKey(
+            alias: String,
+            password: CharArray?,
+        ): Key? = keys[alias]
 
         override fun engineContainsAlias(alias: String): Boolean = alias in keys
 
@@ -54,11 +57,18 @@ object FakeAndroidKeyStoreProvider {
 
         override fun engineSize(): Int = keys.size
 
-        override fun engineAliases(): Enumeration<String> = Collections.enumeration(keys.keys.toList())
+        override fun engineAliases(): Enumeration<String> =
+            Collections.enumeration(keys.keys.toList())
 
-        override fun engineLoad(stream: InputStream?, password: CharArray?) = Unit
+        override fun engineLoad(
+            stream: InputStream?,
+            password: CharArray?,
+        ) = Unit
 
-        override fun engineStore(stream: OutputStream?, password: CharArray?) = Unit
+        override fun engineStore(
+            stream: OutputStream?,
+            password: CharArray?,
+        ) = Unit
 
         override fun engineDeleteEntry(alias: String) {
             keys.remove(alias)
@@ -83,8 +93,10 @@ object FakeAndroidKeyStoreProvider {
             chain: Array<Certificate>?,
         ) = throw UnsupportedOperationException()
 
-        override fun engineSetCertificateEntry(alias: String, cert: Certificate?) =
-            throw UnsupportedOperationException()
+        override fun engineSetCertificateEntry(
+            alias: String,
+            cert: Certificate?,
+        ) = throw UnsupportedOperationException()
 
         override fun engineIsCertificateEntry(alias: String): Boolean = false
 
@@ -97,14 +109,24 @@ object FakeAndroidKeyStoreProvider {
 
         override fun engineInit(random: SecureRandom?) = throw UnsupportedOperationException()
 
-        override fun engineInit(keysize: Int, random: SecureRandom?) = throw UnsupportedOperationException()
+        override fun engineInit(
+            keysize: Int,
+            random: SecureRandom?,
+        ) = throw UnsupportedOperationException()
 
-        override fun engineInit(params: AlgorithmParameterSpec, random: SecureRandom?) {
+        override fun engineInit(
+            params: AlgorithmParameterSpec,
+            random: SecureRandom?,
+        ) {
             val spec = params as KeyGenParameterSpec
             val purposes = KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
             check(spec.purposes == purposes) { "Key must serve encrypt and decrypt only" }
-            check(spec.blockModes.toList() == listOf(KeyProperties.BLOCK_MODE_GCM)) { "Key must use GCM" }
-            check(spec.encryptionPaddings.toList() == listOf(KeyProperties.ENCRYPTION_PADDING_NONE)) {
+            check(
+                spec.blockModes.toList() == listOf(KeyProperties.BLOCK_MODE_GCM),
+            ) { "Key must use GCM" }
+            check(
+                spec.encryptionPaddings.toList() == listOf(KeyProperties.ENCRYPTION_PADDING_NONE),
+            ) {
                 "GCM takes no padding"
             }
             check(spec.keySize == 256) { "Key must be 256 bits" }

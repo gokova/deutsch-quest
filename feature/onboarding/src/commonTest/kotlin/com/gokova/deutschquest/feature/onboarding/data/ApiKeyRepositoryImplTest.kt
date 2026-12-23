@@ -24,7 +24,9 @@ class ApiKeyRepositoryImplTest {
     @Test
     fun observeMasked_withBlankStoredValue_emitsNull() =
         runTest {
-            assertNull(ApiKeyRepositoryImpl(FakeApiKeyStore(stored = "   ")).observeMasked().first())
+            assertNull(
+                ApiKeyRepositoryImpl(FakeApiKeyStore(stored = "   ")).observeMasked().first(),
+            )
         }
 
     @Test
@@ -61,7 +63,13 @@ class ApiKeyRepositoryImplTest {
         runTest(UnconfinedTestDispatcher()) {
             val repository = ApiKeyRepositoryImpl(FakeApiKeyStore())
             val seen = mutableListOf<String?>()
-            val job = launch { repository.observeMasked().take(3).toList().forEach { seen += it?.display } }
+            val job =
+                launch {
+                    repository.observeMasked().take(3).toList().forEach {
+                        seen +=
+                            it?.display
+                    }
+                }
 
             repository.save("abc123-first-key-1111")
             repository.save("xyz789-second-key-2222")

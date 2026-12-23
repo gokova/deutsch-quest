@@ -1,6 +1,5 @@
 # Deferred work
 
-- source_plan: story-lay-the-app-foundation-plan / summary: AppNavHost navigation UI test and Koin appModules resolution test in :shared / evidence: verified manually on emulator only
 - source_plan: story-lay-the-app-foundation-plan / summary: iOS Keychain extra tests (nothing stored returns null, accessibility attribute) / evidence: iOS not buildable locally
 - source_plan: story-lay-the-app-foundation-plan / summary: iOS database path to Application Support with backup exclusion; Keychain survives uninstall / evidence: review finding
 - source_plan: story-lay-the-app-foundation-plan / summary: gate destructive migration before first post-v1 release (AD-11) / evidence: buildAppDatabase uses fallbackToDestructiveMigration
@@ -8,18 +7,31 @@
 - source_plan: story-lay-the-app-foundation-plan / summary: key form scroll/imePadding; CI push+pull_request trigger dedupe; theme remember; MaskedApiKey placement; AGENTS.md catalog list drift; Keychain read non-success distinction / evidence: review nits
 
 ## Deferred from: code review of story-lay-the-app-foundation-plan (2026-12-21)
-- AGENTS.md still lists Ktor, Room KMP, DataStore, Coil 3 and Kotlinx DateTime as catalog libraries, but the catalog no longer carries them; the fix edits an agent-context file.
+- AGENTS.md still lists Ktor, Room KMP, DataStore, Coil 3 and Kotlinx DateTime as catalog libraries, but DataStore and Kotlinx DateTime are not in `libs.versions.toml` yet (Coil 3 was removed by the spine); the fix edits an agent-context file.
 
 ## Deferred from: code review of story-lay-the-app-foundation-plan (2026-12-21)
 
-- `:core:database` declares `room3-runtime` and `sqlite-bundled` as `implementation` while its public API exposes `RoomDatabase` and `SQLiteDriver`; a consumer module may fail to compile. Unconfirmed `low`; settled by story 1b's first consumer.
 - Keychain tests run in a plain Kotlin/Native binary and may fail with `errSecMissingEntitlement` (-34018) on the iOS CI job. Unverified `medium`; settled by the first macOS CI run.
 - Dark cold start shows a white frame (manifest window theme is `Theme.Material.Light.NoActionBar`) and no test asserts that `StartUiState.Loading` draws neither screen. Deferred by Gokmen to story 2, when the real key screen lands; the reason: cosmetic, and a night-aware window theme adds a second place for colours.
 
 ## Deferred from: code review of story-lay-the-app-foundation-plan (2026-12-21, Group 1)
-- Android `databaseModule` and `BundledSQLiteDriver` are unverified in automated Android tests (already tracked via `TODO:` in `AndroidDatabaseRoundTripTest.kt` and `AppModulesContract.kt` for story 1b; reason: there is already a todo and/or plan to fix it in next stories).
+- Android `databaseModule` and `BundledSQLiteDriver` are unverified in automated Android tests (already tracked via `TODO:` in `AndroidDatabaseRoundTripTest.kt` for story 1b; re-checked in 1b: still no host SQLite native library).
 - CI `ios` job leaves `xcodebuild` for `iosApp` as a `# TODO` in `.github/workflows/ci.yml` until after story 2 (reason: there is already a todo and/or plan to fix it in next stories).
 - iOS DB uses `NSDocumentDirectory` (iCloud-backed) instead of `NSApplicationSupportDirectory` with backup exclusion (already tracked in `deferred-work.md` above; reason: there is already a todo and/or plan to fix it in next stories).
 
-## Deferred from: code review of story-lay-the-app-foundation-plan (2026-12-21, Group 2)
-- `AppModulesContract` omits `AppDatabase` resolution for `appModules` (already tracked via `TODO:` in `AppModulesContract.kt` and `deferred-work.md` for story 1b; reason: there is already a todo and/or plan to fix it in next stories).
+## Deferred from: code review of story-play-one-luckentext-round-trip-plan (2026-12-23)
+- `SessionDestination` / `SessionScreen` has no `topBar` header or `onNavigateBack` callback yet (on iOS there is no UI exit from `OpenFailed` or `Finished`); deferred by Gokmen to Story 3's leave-session/header flow.
+
+## Deferred from: code review (2026-12-23) of story-play-one-luckentext-round-trip-plan.md
+
+- No log-spy test for E01-REQ-14; it needs the Ktor logging dependency (only needed if Ktor's `Logging` plugin is ever enabled; otherwise E01 Story 4 / pre-release check).
+- A reply cut off at `MAX_TOKENS` reads as Malformed; give it its own handling in story 4.
+- Tokens billed for failed or rejected tutor attempts are not added to the session (story 4).
+
+## Deferred from: code review of story-play-one-luckentext-round-trip-plan (2026-12-24)
+- `story-play-one-luckentext-round-trip.md:61` still states "no validation retry here" after Pass 1 resolved to keep the 1 validation retry in `PlayTurnUseCase` (ticket files are owned by Sofia / `bmad-agent-po`).
+
+## Deferred from: bmad-build finalize review of story-play-one-luckentext-round-trip-plan (2026-12-24)
+- source_plan: `_bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/tickets/story-play-one-luckentext-round-trip-plan.md`
+  summary: RESOLVED (2026-12-24, Winston) — AD-23 corrected to say the synthetic start turn is sent on every call, matching `GeminiTutorProvider.buildRequestBody()`. This plan's frozen Acceptance Criteria still say "on the opening call" only; left as-is, since the plan is a frozen build-plan record, not live architecture.
+  evidence: Verified at `core/ai/src/commonMain/kotlin/com/gokova/deutschquest/core/ai/gemini/GeminiTutorProvider.kt:223-225`; AD-23 fixed in `arch-epic-first-exercise-end-to-end.md`.

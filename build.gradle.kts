@@ -13,7 +13,11 @@ plugins {
 val catalog = libs
 
 subprojects {
-    pluginManager.apply(catalog.plugins.detekt.get().pluginId)
+    pluginManager.apply(
+        catalog.plugins.detekt
+            .get()
+            .pluginId,
+    )
 
     configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
         config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
@@ -22,7 +26,15 @@ subprojects {
 
     tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
         jvmTarget = "11"
-        setSource(files("src/main/kotlin", "src/main/java", "src/commonMain/kotlin", "src/androidMain/kotlin", "src/iosMain/kotlin"))
+        setSource(
+            files(
+                "src/main/kotlin",
+                "src/main/java",
+                "src/commonMain/kotlin",
+                "src/androidMain/kotlin",
+                "src/iosMain/kotlin",
+            ),
+        )
     }
 
     dependencies {
@@ -30,10 +42,11 @@ subprojects {
     }
 }
 
-val rootTest = tasks.register("test") {
-    group = "verification"
-    description = "Runs all unit tests across all modules."
-}
+val rootTest =
+    tasks.register("test") {
+        group = "verification"
+        description = "Runs all unit tests across all modules."
+    }
 
 subprojects {
     tasks.matching { it.name in listOf("testAndroidHostTest", "testDebugUnitTest") }.all {

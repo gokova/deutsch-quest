@@ -25,7 +25,10 @@ abstract class ApiKeyContentContract {
         runComposeUiTest {
             setContent {
                 DeutschQuestTheme {
-                    ApiKeyContent(ApiKeyUiState.Content(input = "", maskedKey = null), ApiKeyActions())
+                    ApiKeyContent(
+                        ApiKeyUiState.Content(input = "", maskedKey = null),
+                        ApiKeyActions(),
+                    )
                 }
             }
 
@@ -85,7 +88,11 @@ abstract class ApiKeyContentContract {
                 DeutschQuestTheme {
                     ApiKeyContent(
                         uiState = ApiKeyUiState.Content(input = typed.value, maskedKey = null),
-                        actions = ApiKeyActions(onInputChange = { typed.value = it }, onSave = { saves++ }),
+                        actions =
+                            ApiKeyActions(
+                                onInputChange = { typed.value = it },
+                                onSave = { saves++ },
+                            ),
                     )
                 }
             }
@@ -100,7 +107,14 @@ abstract class ApiKeyContentContract {
     @Test
     fun loading_showsNoForm() =
         runComposeUiTest {
-            setContent { DeutschQuestTheme { ApiKeyContent(ApiKeyUiState.Loading, ApiKeyActions()) } }
+            setContent {
+                DeutschQuestTheme {
+                    ApiKeyContent(
+                        ApiKeyUiState.Loading,
+                        ApiKeyActions(),
+                    )
+                }
+            }
 
             onNodeWithTag(KEY_FIELD_TAG).assertDoesNotExist()
         }
@@ -111,7 +125,11 @@ abstract class ApiKeyContentContract {
             setContent {
                 DeutschQuestTheme {
                     ApiKeyContent(
-                        ApiKeyUiState.Content(input = "abc123", maskedKey = null, saveFailed = true),
+                        ApiKeyUiState.Content(
+                            input = "abc123",
+                            maskedKey = null,
+                            saveFailed = true,
+                        ),
                         ApiKeyActions(),
                     )
                 }
@@ -129,7 +147,11 @@ abstract class ApiKeyContentContract {
                 DeutschQuestTheme {
                     ApiKeyContent(
                         uiState = ApiKeyUiState.Content(input = typed.value, maskedKey = null),
-                        actions = ApiKeyActions(onInputChange = { typed.value = it }, onSave = { saves++ }),
+                        actions =
+                            ApiKeyActions(
+                                onInputChange = { typed.value = it },
+                                onSave = { saves++ },
+                            ),
                     )
                 }
             }

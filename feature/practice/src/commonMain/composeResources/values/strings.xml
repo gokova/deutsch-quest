@@ -1,4 +1,46 @@
 <resources>
     <string name="practice_title">Practice</string>
     <string name="practice_key_action">Gemini key</string>
+    <string name="practice_luckentext_tile">Lückentext</string>
+    <string name="practice_luckentext_tile_description">Fill the blanks in a German text</string>
+
+    <string name="session_opening">Starting your exercise…</string>
+    <string name="session_open_failed">Could not open the exercise.</string>
+    <string name="session_retry">Retry</string>
+    <string name="session_full_text_expand">Full text ▾</string>
+    <string name="session_full_text_collapse">Full text ▴</string>
+    <string name="session_answer_placeholder">Your answers, one per line…</string>
+    <string name="session_send">Send</string>
+    <string name="session_send_glyph">↑</string>
+    <string name="session_summary_title">Session summary</string>
+    <string name="session_summary_score">%1$d / %2$d</string>
+    <string name="session_generic_failure">Something went wrong. Please try again.</string>
+    <string name="session_typing">The tutor is typing</string>
+
+    <string name="grade_glyph_correct">✓</string>
+    <string name="grade_glyph_wrong">✗</string>
+    <string name="grade_answer">%1$s · %2$s</string>
+    <string name="grade_you_wrote">(you wrote %1$s)</string>
+    <string name="grade_spoken_correct">Item %1$s, correct. Answer: %2$s. %3$s</string>
+    <string name="grade_spoken_wrong">Item %1$s, wrong. Correct: %2$s. %3$s Category: %4$s.</string>
+    <string name="grade_spoken_you_wrote">You wrote %1$s. %2$s</string>
+    <string name="session_summary_level">%1$s %2$d/%3$d</string>
+    <string name="session_summary_mistake">%1$s: %2$d</string>
+
+    <string name="mistake_gender_and_articles">Gender and articles</string>
+    <string name="mistake_case_endings">Case endings</string>
+    <string name="mistake_adjective_endings">Adjective endings</string>
+    <string name="mistake_prepositions_and_case">Prepositions and their case</string>
+    <string name="mistake_verb_conjugation">Verb conjugation</string>
+    <string name="mistake_tense_and_auxiliaries">Tense and auxiliaries</string>
+    <string name="mistake_word_order">Word order</string>
+    <string name="mistake_separable_verbs">Separable verbs</string>
+    <string name="mistake_passive">Passive</string>
+    <string name="mistake_konjunktiv">Konjunktiv</string>
+    <string name="mistake_connectors_and_clauses">Connectors and clauses</string>
+    <string name="mistake_plural_forms">Plural forms</string>
+    <string name="mistake_spelling_and_capitals">Spelling and capitals</string>
+    <string name="mistake_word_choice_and_collocations">Word choice and collocations</string>
+    <string name="mistake_reading_comprehension">Reading comprehension</string>
+    <string name="mistake_other">Other</string>
 </resources>

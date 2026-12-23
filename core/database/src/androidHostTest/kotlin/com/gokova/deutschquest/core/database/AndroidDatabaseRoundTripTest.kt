@@ -10,11 +10,16 @@ import org.robolectric.RuntimeEnvironment
 class AndroidDatabaseRoundTripTest : DatabaseRoundTripContract() {
     // TODO: this uses an in-memory AndroidSQLiteDriver because the bundled driver has no native
     //  library on the Android host, so the production driver and the file path in
-    //  databaseModule are never run by a test. Story 1b (first real use of the database) must
-    //  add a file-backed round trip or an instrumented test, as soon as a loadable driver exists.
+    //  databaseModule are never run by a test. Re-checked in story 1b, the first real use of
+    //  the database (SessionRepositoryImplTest hits the same gap): still no loadable native
+    //  SQLite on this host. Needs a file-backed round trip, or an androidDeviceTest, once a
+    //  loadable driver exists or an emulator/device run is wired into CI.
     override fun createDatabase(): AppDatabase =
         buildAppDatabase(
-            builder = Room.inMemoryDatabaseBuilder<AppDatabase>(RuntimeEnvironment.getApplication()),
+            builder =
+                Room.inMemoryDatabaseBuilder<AppDatabase>(
+                    RuntimeEnvironment.getApplication(),
+                ),
             driver = AndroidSQLiteDriver(),
         )
 }

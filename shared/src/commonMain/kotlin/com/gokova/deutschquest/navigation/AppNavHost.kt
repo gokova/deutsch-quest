@@ -15,6 +15,8 @@ import androidx.navigation.compose.rememberNavController
 import com.gokova.deutschquest.feature.onboarding.navigation.ApiKeyRoute
 import com.gokova.deutschquest.feature.onboarding.navigation.apiKeyDestination
 import com.gokova.deutschquest.feature.practice.navigation.PracticeRoute
+import com.gokova.deutschquest.feature.practice.navigation.SessionRoute
+import com.gokova.deutschquest.feature.practice.navigation.sessionDestination
 import com.gokova.deutschquest.feature.practice.presentation.PracticeScreen
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -40,9 +42,20 @@ fun AppNavHost(
                 apiKeyDestination(onKeySaved = navController::openPracticeAfterKeySaved)
                 composable<PracticeRoute> {
                     PracticeScreen(
-                        onOpenKey = { navController.navigate(ApiKeyRoute) { launchSingleTop = true } },
+                        onOpenKey = {
+                            navController.navigate(
+                                ApiKeyRoute,
+                            ) { launchSingleTop = true }
+                        },
+                        onStartLueckentext = {
+                            navController.navigate(SessionRoute) {
+                                launchSingleTop =
+                                    true
+                            }
+                        },
                     )
                 }
+                sessionDestination()
             }
     }
 }

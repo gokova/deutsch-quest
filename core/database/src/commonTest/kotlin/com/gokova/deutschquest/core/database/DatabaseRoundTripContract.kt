@@ -151,6 +151,51 @@ abstract class DatabaseRoundTripContract {
             assertEquals(listOf(candidate.copy(id = stored.single().id)), stored)
         }
 
+    @Test
+    fun session_updateAndRecent_filtersOrdersAndLimits() =
+        runTest {
+            val blankId = database.sessionDao().insert(session().copy(openedAt = 500L, topic = ""))
+            val whitespaceId =
+                database.sessionDao().insert(session().copy(openedAt = 600L, topic = "   "))
+            val oldId = database.sessionDao().insert(session().copy(openedAt = 100L, topic = "Old"))
+            val midId = database.sessionDao().insert(session().copy(openedAt = 200L, topic = "Mid"))
+            val tieId = database.sessionDao().insert(session().copy(openedAt = 200L, topic = "Tie"))
+            val otherExerciseId =
+                database.sessionDao().insert(
+                    session().copy(exerciseType = "ESSAY", openedAt = 400L, topic = "Essay"),
+                )
+            val currentId =
+                database.sessionDao().insert(
+                    session().copy(openedAt = 300L, topic = "Current"),
+                )
+
+            val updated =
+                requireNotNull(
+                    database.sessionDao().get(oldId),
+                ).copy(topic = "OldUpdated")
+            database.sessionDao().update(updated)
+            assertEquals("OldUpdated", database.sessionDao().get(oldId)?.topic)
+
+            val recent =
+                database.sessionDao().recent(
+                    "LUECKENTEXT",
+                    excludedId = currentId,
+                    limit = 1,
+                )
+            assertEquals(listOf(tieId), recent.map { it.id })
+
+            val recentTwo =
+                database.sessionDao().recent(
+                    "LUECKENTEXT",
+                    excludedId = currentId,
+                    limit = 5,
+                )
+            assertEquals(listOf(tieId, midId, oldId), recentTwo.map { it.id })
+            assertEquals(false, blankId in recentTwo.map { it.id })
+            assertEquals(false, whitespaceId in recentTwo.map { it.id })
+            assertEquals(false, otherExerciseId in recentTwo.map { it.id })
+        }
+
     private fun session() =
         SessionEntity(
             exerciseType = "LUECKENTEXT",

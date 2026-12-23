@@ -39,7 +39,7 @@ This spine is the lean build substrate for one app, built by one builder. It tur
 
 | OKR | Passable | Good | What it binds here |
 |---|---|---|---|
-| Time to first question (OKR-2) | ≤45 s | ≤30 s | Cold start budget, stateless call size, low model thinking level (AD-8, AD-14) |
+| Time to first question (OKR-2) | ≤45 s | ≤30 s | Cold start budget, stateless call size, medium model thinking level (AD-8, AD-14) |
 | Resumed sessions (OKR-3) | 50% | 70% | Exercise item ledger knows the open items (AD-6) |
 | Guardrail hold (OKR-7) | 28/30 | 30/30 | Prompt frame and user-text isolation (AD-7), manual guardrail CI job (AD-15) |
 | Cost on a paid key (OKR-8) | ≤10 € | ≤5 € | Token totals per session (AD-14), output token cap (AI boundaries) |
@@ -121,7 +121,7 @@ flowchart TD
 - IF the provider rejects the key, THEN the app shows a key error that links to key setup.
 - IF the provider reports that the model does not exist, THEN the app shows the "model retired" error (AD-19).
 
-**Spend and loop rails.** One model call per user send on the happy path. At most 2 attempts per send (1 validation retry), and each attempt makes at most 3 HTTP calls (2 transient retries), so the worst case is 6 calls (E01 AD-21). A fixed max output tokens per call. No agent loops and no tools. Model id and thinking level live in one config object in `:core:ai`. The low thinking level serves the time-to-first-question bound (OKR-2) [ASSUMPTION: latency of the current Flash model at low thinking fits ≤30 s for a first question; E01 measures it].
+**Spend and loop rails.** One model call per user send on the happy path. At most 2 attempts per send (1 validation retry), and each attempt makes at most 3 HTTP calls (2 transient retries), so the worst case is 6 calls (E01 AD-21). A fixed max output tokens per call. No agent loops and no tools. Model id and thinking level live in one config object in `:core:ai`. The medium thinking level serves the time-to-first-question bound (OKR-2) [tuned in E01: Flash Lite passed 10/10 with median ~8.6 s].
 
 **Eval gate.** The guardrail test set (OQ-3) runs in the manual `guardrail.yml` job before each version tag and after each model change. Passable is 28/30 (OKR-7).
 
@@ -286,7 +286,7 @@ Versions checked on the web on 2026-12-20. Entries marked "catalog" are kept fro
 | Lifecycle (JetBrains) | 2.11.0 | catalog |
 | Material 3 (Compose MP) | 1.12.0-alpha03 | catalog; alpha [ASSUMPTION: no stable that matches CMP 1.12 yet; recheck with the CMP upgrade] |
 | detekt | 1.23.8 | catalog |
-| Gemini model | `gemini-3.8-flash` | Stable Flash as of autumn 2026 ([Gemini models](https://ai.google.dev/gemini-api/docs/models.md.txt)); config only, not a catalog entry |
+| Gemini model | `gemini-3.5-flash-lite` | Flash Lite: the Flash tier returned 503 or timed out on every call in the Dec 2026 AD-25 probe, Flash Lite passed 10/10 ([Gemini models](https://ai.google.dev/gemini-api/docs/models.md.txt)); config only, not a catalog entry |
 
 **Removed from the catalog:** Coil (v1 shows no images), Room 2.x artifacts.
 
@@ -337,7 +337,7 @@ Word has no relation to Session: candidates become Words by merge key (AD-3), an
 - **Backup (AD-12):** off until v1, then on without the key file.
 - **Cost envelope:** token totals per session feed the monthly paid-key estimate (OKR-8, Good ≤5 €). There is no runtime spend cap; the BYOK user owns their quota.
 - **App start:** commit the remaining word candidates of finished sessions (AD-3). Then delete the messages of sessions left over 14 days ago or pushed out of the 5 most recent.
-- **Timeouts:** [ASSUMPTION: 45 s request timeout per AI call, tuned in E01 against OKR-2].
+- **Timeouts:** [tuned in E01: 60 s request timeout per AI call against OKR-2].
 
 ## Capability map
 

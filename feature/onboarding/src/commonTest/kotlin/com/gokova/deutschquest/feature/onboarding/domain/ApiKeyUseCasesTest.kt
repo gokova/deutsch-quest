@@ -39,7 +39,10 @@ class ApiKeyUseCasesTest {
     @Test
     fun observeMasked_withKey_emitsMaskedKeyNeverThePlainOne() =
         runTest {
-            val masked = ObserveMaskedApiKeyUseCase(FakeApiKeyRepository("abc123-existing-key"))().first()
+            val masked =
+                ObserveMaskedApiKeyUseCase(
+                    FakeApiKeyRepository("abc123-existing-key"),
+                )().first()
 
             assertEquals("••••••••-key", masked?.display)
         }
