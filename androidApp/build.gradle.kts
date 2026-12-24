@@ -1,5 +1,18 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val appVersionProps =
+    providers
+        .fileContents(rootProject.layout.projectDirectory.file("version.properties"))
+        .asText
+        .map { text ->
+            text
+                .lineSequence()
+                .mapNotNull { line ->
+                    val parts = line.split("=", limit = 2)
+                    if (parts.size == 2) parts[0].trim() to parts[1].trim() else null
+                }.toMap()
+        }
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
@@ -29,8 +42,8 @@ android {
         applicationId = "com.gokova.deutschquest"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionProps.map { it.getValue("CURRENT_PROJECT_VERSION").toInt() }.get()
+        versionName = appVersionProps.map { it.getValue("MARKETING_VERSION") }.get()
     }
     packaging {
         resources {

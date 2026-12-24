@@ -2,13 +2,27 @@ name: CI
 
 on:
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '_bmad/**'
+      - '_bmad-output/**'
+      - '.agents/**'
+      - '.claude/**'
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '_bmad/**'
+      - '_bmad-output/**'
+      - '.agents/**'
+      - '.claude/**'
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -35,11 +49,12 @@ jobs:
           path: |
             **/build/reports/**
             **/build/test-results/**
+          retention-days: 14
           if-no-files-found: ignore
 
   ios:
     name: iOS (macOS)
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -48,6 +63,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      - name: Log runner and Xcode environment
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+          xcrun simctl list runtimes available
       - name: Boot an iPhone simulator for the Keychain tests
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -58,13 +79,20 @@ jobs:
                   if device['name'].startswith('iPhone'):
                       print(device['udid']); sys.exit()
           ")
+          if [ -z "$UDID" ]; then
+            echo "::error::No available iPhone simulator found"
+            xcrun simctl list devices available
+            exit 1
+          fi
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          echo "Booted simulator UDID: $UDID"
           echo "IOS_SIM_DEVICE=$UDID" >> "$GITHUB_ENV"
-      - name: iOS simulator tests of every module, including the Compose UI smoke tests
-        run: ./gradlew iosSimulatorArm64Test
-      - name: Link the Shared framework for the iOS simulator
-        run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: iOS simulator tests and Shared framework link
+        run: ./gradlew iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Log simulator diagnostics on failure
+        if: failure()
+        run: xcrun simctl list devices booted || true
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -73,6 +101,7 @@ jobs:
           path: |
             **/build/reports/**
             **/build/test-results/**
+          retention-days: 14
           if-no-files-found: ignore
       # TODO: add an `xcodebuild` build of iosApp here (it also checks the iOS 16.0 deployment
       #  target and the Xcode project) once iosApp has stabilised; owner: epic E01 follow-up

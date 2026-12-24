@@ -9,4 +9,7 @@ interface ApiKeyRepository {
 
     /** Stores [key], replacing any earlier key. */
     suspend fun save(key: String)
+
+    /** Removes the stored key. Does nothing when none is stored. */
+    suspend fun remove()
 }

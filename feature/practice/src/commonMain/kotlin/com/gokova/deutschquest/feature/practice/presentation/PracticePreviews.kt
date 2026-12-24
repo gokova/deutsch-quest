@@ -7,7 +7,12 @@ import com.gokova.deutschquest.core.ui.theme.DeutschQuestTheme
 @Composable
 private fun PracticePreview(darkTheme: Boolean) {
     DeutschQuestTheme(darkTheme = darkTheme) {
-        PracticeScreen(onOpenKey = {}, onStartLueckentext = {})
+        PracticeScreen(
+            hasKey = true,
+            onOpenSettings = {},
+            onStartLueckentext = {},
+            onNoKeyTileTap = {},
+        )
     }
 }
 

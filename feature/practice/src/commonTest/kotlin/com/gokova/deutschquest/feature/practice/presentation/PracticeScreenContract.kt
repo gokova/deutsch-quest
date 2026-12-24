@@ -12,34 +12,38 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 abstract class PracticeScreenContract {
     @Test
-    fun keyAction_isShown() =
+    fun settingsAction_isShown() =
         runComposeUiTest {
             setContent {
                 DeutschQuestTheme {
                     PracticeScreen(
-                        onOpenKey = {},
+                        hasKey = true,
+                        onOpenSettings = {},
                         onStartLueckentext = {},
+                        onNoKeyTileTap = {},
                     )
                 }
             }
 
-            onNodeWithTag(PRACTICE_KEY_ACTION_TAG).assertExists()
+            onNodeWithTag(PRACTICE_SETTINGS_ACTION_TAG).assertExists()
         }
 
     @Test
-    fun tappingTheKeyAction_opensTheKeyScreen() =
+    fun tappingTheSettingsAction_opensSettings() =
         runComposeUiTest {
             var opened = 0
             setContent {
                 DeutschQuestTheme {
                     PracticeScreen(
-                        onOpenKey = { opened++ },
+                        hasKey = true,
+                        onOpenSettings = { opened++ },
                         onStartLueckentext = {},
+                        onNoKeyTileTap = {},
                     )
                 }
             }
 
-            onNodeWithTag(PRACTICE_KEY_ACTION_TAG).performClick()
+            onNodeWithTag(PRACTICE_SETTINGS_ACTION_TAG).performClick()
 
             assertEquals(1, opened)
         }
@@ -50,8 +54,10 @@ abstract class PracticeScreenContract {
             setContent {
                 DeutschQuestTheme {
                     PracticeScreen(
-                        onOpenKey = {},
+                        hasKey = true,
+                        onOpenSettings = {},
                         onStartLueckentext = {},
+                        onNoKeyTileTap = {},
                     )
                 }
             }
@@ -60,14 +66,16 @@ abstract class PracticeScreenContract {
         }
 
     @Test
-    fun tappingTheLueckentextTile_startsASession() =
+    fun tappingTheLueckentextTile_withAKey_startsASession() =
         runComposeUiTest {
             var started = 0
             setContent {
                 DeutschQuestTheme {
                     PracticeScreen(
-                        onOpenKey = {},
+                        hasKey = true,
+                        onOpenSettings = {},
                         onStartLueckentext = { started++ },
+                        onNoKeyTileTap = {},
                     )
                 }
             }
@@ -75,5 +83,27 @@ abstract class PracticeScreenContract {
             onNodeWithTag(PRACTICE_LUECKENTEXT_TILE_TAG).performClick()
 
             assertEquals(1, started)
+        }
+
+    @Test
+    fun tappingTheLueckentextTile_withNoKey_opensByokInstead() =
+        runComposeUiTest {
+            var started = 0
+            var byokOpened = 0
+            setContent {
+                DeutschQuestTheme {
+                    PracticeScreen(
+                        hasKey = false,
+                        onOpenSettings = {},
+                        onStartLueckentext = { started++ },
+                        onNoKeyTileTap = { byokOpened++ },
+                    )
+                }
+            }
+
+            onNodeWithTag(PRACTICE_LUECKENTEXT_TILE_TAG).performClick()
+
+            assertEquals(0, started)
+            assertEquals(1, byokOpened)
         }
 }

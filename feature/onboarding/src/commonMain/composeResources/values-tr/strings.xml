@@ -1,0 +1,50 @@
+<resources>
+    <string name="key_title">Gemini anahtarı</string>
+    <string name="key_description">Gemini API anahtarını yapıştır. DeutschQuest onu bu cihazda şifreli olarak saklar.</string>
+    <string name="key_field_label">API anahtarı</string>
+    <string name="key_save">Anahtarı kaydet</string>
+    <string name="key_save_failed">Anahtar kaydedilemedi. Tekrar dene.</string>
+    <string name="key_saved_label">Kayıtlı anahtar: %1$s</string>
+    <string name="key_continue">İleri</string>
+    <string name="key_skip">Atla</string>
+    <string name="key_byok_help">Yardım</string>
+
+    <string name="byok_title">Kendi anahtarını kullan</string>
+    <string name="byok_description">DeutschQuest, Google&#8217;dan ücretsiz aldığın kendi Gemini API anahtarını kullanır. Cevapların doğrudan Gemini&#8217;ye gider; DeutschQuest onları başka hiçbir yerde görmez veya saklamaz.</string>
+    <string name="byok_add_key">Anahtar ekle</string>
+    <string name="byok_not_now">Şimdi değil</string>
+    <string name="byok_got_it">Anladım</string>
+
+    <string name="onboarding_languages_title">Diller</string>
+    <string name="onboarding_languages_description">Öğretmen açıklamalarını aşağıdaki dilde yapar. Bunu daha sonra Ayarlar&#8217;dan değiştirebilirsin.</string>
+    <string name="onboarding_tutor_language_label">Öğretmen dili</string>
+    <string name="onboarding_next">İleri</string>
+
+    <string name="onboarding_done_title">Her şey hazır</string>
+    <string name="onboarding_done_description">Pratik yap&#8217;ı aç ve ilk Lückentext&#8217;ini başlat.</string>
+    <string name="onboarding_done_action">Bitti</string>
+    <string name="onboarding_done_save_failed">Kurulum kaydedilemedi. Tekrar dene.</string>
+
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_back">Geri</string>
+    <string name="settings_tutor_language_label">Öğretmen dili</string>
+    <string name="settings_theme_label">Görünüm</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_dark">Koyu</string>
+    <string name="settings_theme_light">Açık</string>
+    <string name="settings_key_label">Gemini anahtarı</string>
+    <string name="settings_key_add">Anahtar ekle</string>
+    <string name="settings_key_replace">Değiştir</string>
+    <string name="settings_key_remove">Kaldır</string>
+    <string name="settings_key_remove_confirm_title">Gemini anahtarı kaldırılsın mı?</string>
+    <string name="settings_key_remove_confirm_body">Pratik yapmaya devam etmek için tekrar bir anahtar eklemen gerekecek.</string>
+    <string name="settings_key_remove_confirm_action">Kaldır</string>
+    <string name="settings_key_remove_cancel">Vazgeç</string>
+    <string name="settings_version_label">Sürüm %1$s</string>
+    <string name="settings_interface_language_label">Arayüz dili</string>
+    <string name="settings_update_failed">Ayarlar güncellenemedi. Tekrar dene.</string>
+
+    <string name="language_name_en">İngilizce</string>
+    <string name="language_name_de">Almanca</string>
+    <string name="language_name_tr">Türkçe</string>
+</resources>

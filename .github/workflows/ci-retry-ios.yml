@@ -1,0 +1,105 @@
+name: CI Runner Retry
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry-unacquired-runner:
+    name: Retry runner allocation failures
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect failed jobs and rerun if infrastructure-only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import time
+
+          repo = os.environ["REPO"]
+          run_id = os.environ["RUN_ID"]
+          attempt = int(os.environ["RUN_ATTEMPT"])
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+
+          def gh_api(endpoint):
+              out = subprocess.check_output(["gh", "api", endpoint], text=True)
+              return json.loads(out)
+
+          jobs_payload = gh_api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")
+          failed_jobs = [
+              j for j in jobs_payload.get("jobs", [])
+              if j.get("conclusion") == "failure"
+          ]
+
+          if not failed_jobs:
+              print("No failed jobs found; skipping rerun.")
+              sys.exit(0)
+
+          lines = [
+              f"### CI Failure Triage (Run `{run_id}`, Attempt `{attempt}`)",
+              "",
+              "| Job | Runner ID | Executed Steps | Classification | Annotations |",
+              "| :--- | :--- | :--- | :--- | :--- |",
+          ]
+
+          all_infra = True
+          for job in failed_jobs:
+              job_id = job["id"]
+              name = job.get("name", str(job_id))
+              runner_id = job.get("runner_id")
+              steps = job.get("steps") or []
+              is_infra = (runner_id in (None, 0)) and (len(steps) == 0)
+              if not is_infra:
+                  all_infra = False
+
+              annotations_text = "None"
+              try:
+                  annotations = gh_api(f"repos/{repo}/check-runs/{job_id}/annotations")
+                  msgs = [a.get("message", "").replace("\n", " ").strip() for a in annotations if a.get("message")]
+                  if msgs:
+                      annotations_text = "; ".join(msgs)[:300]
+              except Exception as exc:
+                  annotations_text = f"(unavailable: {exc})"
+
+              kind = "Infrastructure (runner not acquired)" if is_infra else "Build / Test failure"
+              lines.append(f"| {name} | `{runner_id}` | {len(steps)} | {kind} | {annotations_text} |")
+
+          lines.append("")
+
+          if not all_infra:
+              lines.append("**Action:** Skipped auto-retry because at least one job failed during build/test execution.")
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as f:
+                      f.write("\n".join(lines) + "\n")
+              print("\n".join(lines))
+              sys.exit(0)
+
+          delay = 30 * attempt
+          lines.append(f"**Action:** Infrastructure-only failure detected. Waiting {delay}s before rerunning failed jobs...")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+
+          time.sleep(delay)
+          subprocess.run(
+              ["gh", "run", "rerun", run_id, "--repo", repo, "--failed"],
+              check=True,
+          )
+          print(f"Triggered rerun for failed jobs of run {run_id}.")
+          PY

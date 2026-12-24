@@ -22,6 +22,11 @@ class ApiKeyRepositoryImpl(
         saves.update { it + 1 }
     }
 
+    override suspend fun remove() {
+        store.clear()
+        saves.update { it + 1 }
+    }
+
     /** An unreadable store counts as "no key", so every screen reacts to it the same way. */
     private suspend fun loadMasked(): MaskedApiKey? =
         try {

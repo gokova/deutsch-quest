@@ -1,0 +1,50 @@
+<resources>
+    <string name="key_title">Gemini-Schlüssel</string>
+    <string name="key_description">Füge deinen Gemini-API-Schlüssel ein. DeutschQuest speichert ihn verschlüsselt auf diesem Gerät.</string>
+    <string name="key_field_label">API-Schlüssel</string>
+    <string name="key_save">Schlüssel speichern</string>
+    <string name="key_save_failed">Der Schlüssel konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="key_saved_label">Gespeicherter Schlüssel: %1$s</string>
+    <string name="key_continue">Weiter</string>
+    <string name="key_skip">Überspringen</string>
+    <string name="key_byok_help">Hilfe</string>
+
+    <string name="byok_title">Eigenen Schlüssel verwenden</string>
+    <string name="byok_description">DeutschQuest nutzt deinen eigenen, kostenlosen Gemini-API-Schlüssel von Google. Deine Antworten gehen direkt an Gemini; DeutschQuest sieht oder speichert sie nirgendwo sonst.</string>
+    <string name="byok_add_key">Schlüssel hinzufügen</string>
+    <string name="byok_not_now">Jetzt nicht</string>
+    <string name="byok_got_it">Verstanden</string>
+
+    <string name="onboarding_languages_title">Sprachen</string>
+    <string name="onboarding_languages_description">Der Tutor erklärt Dinge in der unten gewählten Sprache. Du kannst das später in den Einstellungen ändern.</string>
+    <string name="onboarding_tutor_language_label">Tutor-Sprache</string>
+    <string name="onboarding_next">Weiter</string>
+
+    <string name="onboarding_done_title">Alles bereit</string>
+    <string name="onboarding_done_description">Öffne Üben und starte deinen ersten Lückentext.</string>
+    <string name="onboarding_done_action">Fertig</string>
+    <string name="onboarding_done_save_failed">Die Einrichtung konnte nicht gespeichert werden. Versuche es erneut.</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_back">Zurück</string>
+    <string name="settings_tutor_language_label">Tutor-Sprache</string>
+    <string name="settings_theme_label">Darstellung</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_key_label">Gemini-Schlüssel</string>
+    <string name="settings_key_add">Schlüssel hinzufügen</string>
+    <string name="settings_key_replace">Ersetzen</string>
+    <string name="settings_key_remove">Entfernen</string>
+    <string name="settings_key_remove_confirm_title">Gemini-Schlüssel entfernen?</string>
+    <string name="settings_key_remove_confirm_body">Du musst danach einen neuen Schlüssel hinzufügen, um weiter üben zu können.</string>
+    <string name="settings_key_remove_confirm_action">Entfernen</string>
+    <string name="settings_key_remove_cancel">Abbrechen</string>
+    <string name="settings_version_label">Version %1$s</string>
+    <string name="settings_interface_language_label">Oberflächensprache</string>
+    <string name="settings_update_failed">Einstellungen konnten nicht gespeichert werden. Versuche es erneut.</string>
+
+    <string name="language_name_en">Englisch</string>
+    <string name="language_name_de">Deutsch</string>
+    <string name="language_name_tr">Türkisch</string>
+</resources>

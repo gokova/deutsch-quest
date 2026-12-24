@@ -21,4 +21,8 @@ class FakeApiKeyRepository(
         savedKeys += key
         this.key.value = key
     }
+
+    override suspend fun remove() {
+        key.value = null
+    }
 }
