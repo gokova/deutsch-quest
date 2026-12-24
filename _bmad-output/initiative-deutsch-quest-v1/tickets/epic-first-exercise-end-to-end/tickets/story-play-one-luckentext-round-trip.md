@@ -26,7 +26,7 @@ The story opens with a live contract probe that proves Gemini follows the Tutor 
 - **E01-REQ-02 — System instruction:** WHEN the app calls the tutor, the system instruction shall hold tutor rules, Lückentext rules, session options and practice data, in that order.
 - **E01-REQ-02 — User text isolated:** The app shall send user text only in user turns.
 - **E01-REQ-02 — Schema and history:** Each tutor call shall carry the Tutor reply response schema and every earlier message of the session.
-- **E01-REQ-02 — Synthetic start:** WHEN the app makes the opening call, the app shall send one fixed start turn that the app never stores as a message.
+- **E01-REQ-02 — Synthetic start:** WHEN the app makes any tutor call, the app shall send one fixed start turn that the app never stores as a message.
 - **E01-REQ-03 — Ledger:** WHEN a Tutor reply sets items, the app shall store each Exercise item with its item id and level.
 - **E01-REQ-03 — Practice data stored:** WHEN the item-setting reply is accepted, the app shall store its topic and target words on the Session row.
 - **E01-REQ-04 — Level out of range:** IF a reply sets an item level outside the session's levels, THEN the app shall reject the reply.
@@ -63,7 +63,7 @@ The story opens with a live contract probe that proves Gemini follows the Tutor 
 - Must not change: the probe runs first; no session UI is built until 9 of 10 opening replies pass on the first attempt (AD-25).
 - Must not change: `PlayTurnUseCase` is the only caller of the tutor, and the ViewModel sees only the turn outcome (AD-21).
 - Must not change: Practice shows only the Lückentext tile until E02.
-- Must not change: no setup sheet, keep-practising chips, validation retry or per-failure messages here; stories 3 and 4 add them.
+- Must not change: no setup sheet, keep-practising chips or per-failure messages here; Pass 1 kept one validation retry in `PlayTurnUseCase`; stories 3 and 4 add the rest.
 - Must not change: word candidates are stored only, never shown or committed to Words (E04).
 
 ## Verification
@@ -107,3 +107,4 @@ Verify: Gokmen runs the probe and it passes, then pastes a real key on an Androi
 - Decision (2026-12-20): Every UI string is extracted to English `values/strings.xml` and the tutor language stays English; story 2 adds `values-de` and `values-tr`, so INV-15 holds at the end of the epic (story 1 grill-me, Gokmen).
 - Decision (2026-12-20): The item-setting reply sets exactly the chosen count; Gokmen chose exact over "up to" (AD-22).
 - Assumption: The Lückentext prompt wording is settled in this story's build plan, as the epic design defers it.
+- Decision (2026-12-24): Corrected two stale lines flagged in `deferred-work.md` (logged by Amelia, ticket files owned by Sofia): the synthetic start turn is sent on every tutor call, not only the opening call (matches `GeminiTutorProvider.buildRequestBody`); Pass 1 kept one validation retry in `PlayTurnUseCase`, so it is no longer listed as "must not change."

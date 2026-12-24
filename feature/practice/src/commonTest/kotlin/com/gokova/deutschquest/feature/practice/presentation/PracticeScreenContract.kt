@@ -14,7 +14,14 @@ abstract class PracticeScreenContract {
     @Test
     fun keyAction_isShown() =
         runComposeUiTest {
-            setContent { DeutschQuestTheme { PracticeScreen(onOpenKey = {}) } }
+            setContent {
+                DeutschQuestTheme {
+                    PracticeScreen(
+                        onOpenKey = {},
+                        onStartLueckentext = {},
+                    )
+                }
+            }
 
             onNodeWithTag(PRACTICE_KEY_ACTION_TAG).assertExists()
         }
@@ -23,10 +30,50 @@ abstract class PracticeScreenContract {
     fun tappingTheKeyAction_opensTheKeyScreen() =
         runComposeUiTest {
             var opened = 0
-            setContent { DeutschQuestTheme { PracticeScreen(onOpenKey = { opened++ }) } }
+            setContent {
+                DeutschQuestTheme {
+                    PracticeScreen(
+                        onOpenKey = { opened++ },
+                        onStartLueckentext = {},
+                    )
+                }
+            }
 
             onNodeWithTag(PRACTICE_KEY_ACTION_TAG).performClick()
 
             assertEquals(1, opened)
+        }
+
+    @Test
+    fun lueckentextTile_isShown() =
+        runComposeUiTest {
+            setContent {
+                DeutschQuestTheme {
+                    PracticeScreen(
+                        onOpenKey = {},
+                        onStartLueckentext = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(PRACTICE_LUECKENTEXT_TILE_TAG).assertExists()
+        }
+
+    @Test
+    fun tappingTheLueckentextTile_startsASession() =
+        runComposeUiTest {
+            var started = 0
+            setContent {
+                DeutschQuestTheme {
+                    PracticeScreen(
+                        onOpenKey = {},
+                        onStartLueckentext = { started++ },
+                    )
+                }
+            }
+
+            onNodeWithTag(PRACTICE_LUECKENTEXT_TILE_TAG).performClick()
+
+            assertEquals(1, started)
         }
 }

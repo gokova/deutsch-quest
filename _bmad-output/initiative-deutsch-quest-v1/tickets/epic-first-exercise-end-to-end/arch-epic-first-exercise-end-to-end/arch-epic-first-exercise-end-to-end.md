@@ -225,7 +225,7 @@ The spine's split holds: the model writes the exercise, verdicts and suggestions
 ### AD-23 — Synthetic start turn, never stored [ADOPTED]
 - **Binds:** stories 1, 4; E03
 - **Prevents:** a resumed session showing "No reply to this answer yet" under a message the user never sent (AD-18).
-- **Rule:** For the opening call, `:core:ai` sends one fixed user turn ("Start the exercise."). The repository never stores that turn as a message.
+- **Rule:** `:core:ai` prepends one fixed user turn ("Start the exercise.") to every call's history, so no call's history opens on a model turn. The repository never stores that turn as a message.
 - **Rule:** WHEN a session has no messages, the session screen shows the opening failed state with Retry.
 - **Why:** Gemini needs at least one user turn in `contents` [ASSUMPTION: from memory; the probe confirms it].
 

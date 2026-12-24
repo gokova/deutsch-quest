@@ -25,8 +25,10 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
-            implementation(libs.androidx.room3.runtime)
-            implementation(libs.androidx.sqlite.bundled)
+            // 1b is the first consumer outside this module: SessionRepositoryImpl takes
+            // AppDatabase by constructor injection, so its Room/SQLite types must resolve there.
+            api(libs.androidx.room3.runtime)
+            api(libs.androidx.sqlite.bundled)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.koin.core)
         }

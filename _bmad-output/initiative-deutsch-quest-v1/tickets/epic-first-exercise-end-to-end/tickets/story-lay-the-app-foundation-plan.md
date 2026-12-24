@@ -3,7 +3,7 @@ title: 'Lay the app foundation'
 type: feature
 ticket: '1a'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: 'ffc13104bfeeb83204f24f727e41a09907e5054c'
 route: full
 route_source: pinned

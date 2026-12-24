@@ -1,8 +1,10 @@
 package com.gokova.deutschquest.di
 
+import com.gokova.deutschquest.core.ai.di.aiModule
 import com.gokova.deutschquest.core.database.databaseModule
 import com.gokova.deutschquest.core.security.securityModule
 import com.gokova.deutschquest.feature.onboarding.di.onboardingFeatureModule
+import com.gokova.deutschquest.feature.practice.di.practiceFeatureModule
 import com.gokova.deutschquest.navigation.StartViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModelOf
@@ -18,7 +20,9 @@ val appModules =
     listOf(
         securityModule,
         databaseModule,
+        aiModule,
         onboardingFeatureModule,
+        practiceFeatureModule,
         appModule,
     )
 

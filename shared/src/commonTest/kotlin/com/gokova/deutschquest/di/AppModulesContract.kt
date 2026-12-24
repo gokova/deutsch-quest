@@ -1,6 +1,8 @@
 package com.gokova.deutschquest.di
 
+import com.gokova.deutschquest.core.database.AppDatabase
 import com.gokova.deutschquest.feature.onboarding.presentation.ApiKeyViewModel
+import com.gokova.deutschquest.feature.practice.presentation.SessionViewModel
 import com.gokova.deutschquest.navigation.StartViewModel
 import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
@@ -28,8 +30,22 @@ abstract class AppModulesContract {
         app.close()
     }
 
-    // TODO: also resolve AppDatabase here once a SQLite driver that loads on the Android host
-    //  exists; story 1b (the first real use of the database) must add this check.
+    @Test
+    fun appDatabase_resolvesFromTheAppModules() {
+        val app = createKoin()
+
+        assertNotNull(app.koin.get<AppDatabase>())
+        app.close()
+    }
+
+    @Test
+    fun sessionViewModel_resolvesFromTheAppModules() {
+        val app = createKoin()
+
+        assertNotNull(app.koin.get<SessionViewModel>())
+        app.close()
+    }
+
     private fun createKoin() =
         koinApplication {
             configurePlatform()

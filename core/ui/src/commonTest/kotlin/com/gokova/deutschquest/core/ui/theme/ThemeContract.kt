@@ -3,10 +3,17 @@ package com.gokova.deutschquest.core.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.gokova.deutschquest.core.ui.component.GoIconButton
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 abstract class ThemeContract {
@@ -54,5 +61,27 @@ abstract class ThemeContract {
             }
 
             assertEquals(Spacing().screenHorizontal, horizontal)
+        }
+
+    @Test
+    fun goIconButton_exposesContentDescription_clearsGlyphSemantics_andMeetsTouchTarget() =
+        runComposeUiTest {
+            var clicked = false
+            setContent {
+                DeutschQuestTheme {
+                    GoIconButton(
+                        glyph = "↑",
+                        contentDescription = "Send",
+                        onClick = { clicked = true },
+                    )
+                }
+            }
+
+            onNodeWithText("↑").assertDoesNotExist()
+            onNodeWithContentDescription("Send")
+                .assertWidthIsAtLeast(Spacing().minTouchTarget)
+                .assertHeightIsAtLeast(Spacing().minTouchTarget)
+                .performClick()
+            assertTrue(clicked)
         }
 }
