@@ -139,6 +139,134 @@ abstract class ApiKeyContentContract {
         }
 
     @Test
+    fun noSkipOrByokCallbacks_hidesBothButtons() =
+        runComposeUiTest {
+            setContent {
+                DeutschQuestTheme {
+                    ApiKeyContent(
+                        ApiKeyUiState.Content(input = "", maskedKey = null),
+                        ApiKeyActions(),
+                    )
+                }
+            }
+
+            onNodeWithTag(KEY_SKIP_TAG).assertDoesNotExist()
+            onNodeWithTag(KEY_BYOK_HELP_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun skipAndByokCallbacks_areReachableFromTheirButtons() =
+        runComposeUiTest {
+            var skips = 0
+            var byokOpens = 0
+            setContent {
+                DeutschQuestTheme {
+                    ApiKeyContent(
+                        uiState = ApiKeyUiState.Content(input = "", maskedKey = null),
+                        actions = ApiKeyActions(),
+                        navActions = ApiKeyNavActions(onSkip = { skips++ }, onShowByok = { byokOpens++ }),
+                    )
+                }
+            }
+
+            onNodeWithTag(KEY_SKIP_TAG).performClick()
+            onNodeWithTag(KEY_BYOK_HELP_TAG).performClick()
+
+            assertEquals(1, skips)
+            assertEquals(1, byokOpens)
+        }
+
+    @Test
+    fun noStoredKey_hidesContinueEvenWithTheCallback() =
+        runComposeUiTest {
+            setContent {
+                DeutschQuestTheme {
+                    ApiKeyContent(
+                        uiState = ApiKeyUiState.Content(input = "", maskedKey = null),
+                        actions = ApiKeyActions(),
+                        navActions = ApiKeyNavActions(onContinueWithExistingKey = {}),
+                    )
+                }
+            }
+
+            onNodeWithTag(KEY_CONTINUE_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun storedKeyWithContinueCallback_showsContinue_andReachesItWithoutTyping() =
+        runComposeUiTest {
+            var continues = 0
+            setContent {
+                DeutschQuestTheme {
+                    ApiKeyContent(
+                        uiState = ApiKeyUiState.Content(input = "", maskedKey = "••••••••c123"),
+                        actions = ApiKeyActions(),
+                        navActions = ApiKeyNavActions(onContinueWithExistingKey = { continues++ }),
+                    )
+                }
+            }
+
+            onNodeWithTag(KEY_SAVE_TAG).assertDoesNotExist()
+            onNodeWithTag(KEY_CONTINUE_TAG).performClick()
+
+            assertEquals(1, continues)
+        }
+
+    @Test
+    fun storedKeyWithContinueCallback_typingNewKeySwitchesNextToSaveKey_whileKeepingSkip() =
+        runComposeUiTest {
+            val typed = mutableStateOf("")
+            var saves = 0
+            setContent {
+                DeutschQuestTheme {
+                    ApiKeyContent(
+                        uiState =
+                            ApiKeyUiState.Content(
+                                input = typed.value,
+                                maskedKey = "••••••••c123",
+                            ),
+                        actions =
+                            ApiKeyActions(
+                                onInputChange = { typed.value = it },
+                                onSave = { saves++ },
+                            ),
+                        navActions =
+                            ApiKeyNavActions(
+                                onSkip = {},
+                                onContinueWithExistingKey = {},
+                            ),
+                    )
+                }
+            }
+
+            onNodeWithTag(KEY_CONTINUE_TAG).assertExists()
+            onNodeWithTag(KEY_SAVE_TAG).assertDoesNotExist()
+            onNodeWithTag(KEY_SKIP_TAG).assertExists()
+
+            onNodeWithTag(KEY_FIELD_TAG).performTextInput("new-key")
+
+            onNodeWithTag(KEY_CONTINUE_TAG).assertDoesNotExist()
+            onNodeWithTag(KEY_SAVE_TAG).assertIsEnabled().performClick()
+            onNodeWithTag(KEY_SKIP_TAG).assertExists()
+            assertEquals(1, saves)
+        }
+
+    @Test
+    fun storedKey_withoutContinueCallback_hidesContinue() =
+        runComposeUiTest {
+            setContent {
+                DeutschQuestTheme {
+                    ApiKeyContent(
+                        uiState = ApiKeyUiState.Content(input = "", maskedKey = "••••••••c123"),
+                        actions = ApiKeyActions(),
+                    )
+                }
+            }
+
+            onNodeWithTag(KEY_CONTINUE_TAG).assertDoesNotExist()
+        }
+
+    @Test
     fun whitespaceInput_keepsSaveDisabled_andDoneActionSubmitsWhenValid() =
         runComposeUiTest {
             val typed = mutableStateOf("   ")
@@ -162,5 +290,36 @@ abstract class ApiKeyContentContract {
             onNodeWithTag(KEY_FIELD_TAG).performImeAction()
 
             assertEquals(1, saves)
+        }
+
+    @Test
+    fun whileSaving_continueAndSkipButtonsAreDisabled() =
+        runComposeUiTest {
+            val input = mutableStateOf("abc123")
+            setContent {
+                DeutschQuestTheme {
+                    ApiKeyContent(
+                        uiState =
+                            ApiKeyUiState.Content(
+                                input = input.value,
+                                maskedKey = "••••••••c123",
+                                isSaving = true,
+                            ),
+                        actions = ApiKeyActions(),
+                        navActions =
+                            ApiKeyNavActions(
+                                onSkip = {},
+                                onContinueWithExistingKey = {},
+                            ),
+                    )
+                }
+            }
+
+            onNodeWithTag(KEY_SAVE_TAG).assertIsNotEnabled()
+            onNodeWithTag(KEY_SKIP_TAG).assertIsNotEnabled()
+
+            input.value = ""
+            onNodeWithTag(KEY_CONTINUE_TAG).assertIsNotEnabled()
+            onNodeWithTag(KEY_SKIP_TAG).assertIsNotEnabled()
         }
 }

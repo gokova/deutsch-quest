@@ -1,0 +1,46 @@
+<resources>
+    <string name="practice_title">Üben</string>
+    <string name="practice_settings_action">Einstellungen</string>
+    <string name="practice_luckentext_tile">Lückentext</string>
+    <string name="practice_luckentext_tile_description">Fülle die Lücken in einem deutschen Text</string>
+
+    <string name="session_opening">Übung wird gestartet…</string>
+    <string name="session_open_failed">Die Übung konnte nicht geöffnet werden.</string>
+    <string name="session_retry">Erneut versuchen</string>
+    <string name="session_full_text_expand">Ganzer Text ▾</string>
+    <string name="session_full_text_collapse">Ganzer Text ▴</string>
+    <string name="session_answer_placeholder">Deine Antworten, eine pro Zeile…</string>
+    <string name="session_send">Senden</string>
+    <string name="session_send_glyph">↑</string>
+    <string name="session_summary_title">Sitzungsübersicht</string>
+    <string name="session_summary_score">%1$d / %2$d</string>
+    <string name="session_generic_failure">Etwas ist schiefgelaufen. Bitte versuche es erneut.</string>
+    <string name="session_typing">Der Tutor schreibt</string>
+
+    <string name="grade_glyph_correct">✓</string>
+    <string name="grade_glyph_wrong">✗</string>
+    <string name="grade_answer">%1$s · %2$s</string>
+    <string name="grade_you_wrote">(du hast geschrieben: %1$s)</string>
+    <string name="grade_spoken_correct">Punkt %1$s, richtig. Antwort: %2$s. %3$s</string>
+    <string name="grade_spoken_wrong">Punkt %1$s, falsch. Richtig: %2$s. %3$s Kategorie: %4$s.</string>
+    <string name="grade_spoken_you_wrote">Du hast geschrieben: %1$s. %2$s</string>
+    <string name="session_summary_level">%1$s %2$d/%3$d</string>
+    <string name="session_summary_mistake">%1$s: %2$d</string>
+
+    <string name="mistake_gender_and_articles">Genus und Artikel</string>
+    <string name="mistake_case_endings">Fallendungen</string>
+    <string name="mistake_adjective_endings">Adjektivendungen</string>
+    <string name="mistake_prepositions_and_case">Präpositionen und ihr Fall</string>
+    <string name="mistake_verb_conjugation">Verbkonjugation</string>
+    <string name="mistake_tense_and_auxiliaries">Zeitform und Hilfsverben</string>
+    <string name="mistake_word_order">Wortstellung</string>
+    <string name="mistake_separable_verbs">Trennbare Verben</string>
+    <string name="mistake_passive">Passiv</string>
+    <string name="mistake_konjunktiv">Konjunktiv</string>
+    <string name="mistake_connectors_and_clauses">Konnektoren und Nebensätze</string>
+    <string name="mistake_plural_forms">Pluralformen</string>
+    <string name="mistake_spelling_and_capitals">Rechtschreibung und Großschreibung</string>
+    <string name="mistake_word_choice_and_collocations">Wortwahl und Kollokationen</string>
+    <string name="mistake_reading_comprehension">Leseverständnis</string>
+    <string name="mistake_other">Sonstiges</string>
+</resources>

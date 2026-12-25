@@ -1,8 +1,13 @@
 package com.gokova.deutschquest.di
 
+import com.gokova.deutschquest.ThemeViewModel
 import com.gokova.deutschquest.core.database.AppDatabase
 import com.gokova.deutschquest.feature.onboarding.presentation.ApiKeyViewModel
+import com.gokova.deutschquest.feature.onboarding.presentation.OnboardingDoneViewModel
+import com.gokova.deutschquest.feature.onboarding.presentation.OnboardingLanguagesViewModel
+import com.gokova.deutschquest.feature.onboarding.presentation.SettingsViewModel
 import com.gokova.deutschquest.feature.practice.presentation.SessionViewModel
+import com.gokova.deutschquest.navigation.PracticeGateViewModel
 import com.gokova.deutschquest.navigation.StartViewModel
 import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
@@ -43,6 +48,46 @@ abstract class AppModulesContract {
         val app = createKoin()
 
         assertNotNull(app.koin.get<SessionViewModel>())
+        app.close()
+    }
+
+    @Test
+    fun settingsViewModel_resolvesFromTheAppModules() {
+        val app = createKoin()
+
+        assertNotNull(app.koin.get<SettingsViewModel>())
+        app.close()
+    }
+
+    @Test
+    fun onboardingLanguagesViewModel_resolvesFromTheAppModules() {
+        val app = createKoin()
+
+        assertNotNull(app.koin.get<OnboardingLanguagesViewModel>())
+        app.close()
+    }
+
+    @Test
+    fun onboardingDoneViewModel_resolvesFromTheAppModules() {
+        val app = createKoin()
+
+        assertNotNull(app.koin.get<OnboardingDoneViewModel>())
+        app.close()
+    }
+
+    @Test
+    fun themeViewModel_resolvesFromTheAppModules() {
+        val app = createKoin()
+
+        assertNotNull(app.koin.get<ThemeViewModel>())
+        app.close()
+    }
+
+    @Test
+    fun practiceGateViewModel_resolvesFromTheAppModules() {
+        val app = createKoin()
+
+        assertNotNull(app.koin.get<PracticeGateViewModel>())
         app.close()
     }
 

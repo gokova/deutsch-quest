@@ -19,6 +19,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun ApiKeyScreen(
     onKeySaved: () -> Unit,
+    navActions: ApiKeyNavActions = ApiKeyNavActions(),
     modifier: Modifier = Modifier,
     viewModel: ApiKeyViewModel = koinViewModel(),
 ) {
@@ -44,5 +45,10 @@ internal fun ApiKeyScreen(
             )
         }
 
-    ApiKeyContent(uiState = uiState, actions = actions, modifier = modifier)
+    ApiKeyContent(
+        uiState = uiState,
+        actions = actions,
+        navActions = navActions,
+        modifier = modifier,
+    )
 }

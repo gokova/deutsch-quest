@@ -4,6 +4,7 @@ import com.gokova.deutschquest.core.security.ApiKeyStore
 
 class FakeApiKeyStore(
     private var stored: String? = null,
+    private val failOnClear: Boolean = false,
 ) : ApiKeyStore {
     override suspend fun load(): String? = stored
 
@@ -12,6 +13,7 @@ class FakeApiKeyStore(
     }
 
     override suspend fun clear() {
+        check(!failOnClear) { "keystore unavailable" }
         stored = null
     }
 }

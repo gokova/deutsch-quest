@@ -103,7 +103,7 @@ Behaviour only. Visual specs are in DESIGN.md#components.
 ## Interaction Primitives
 
 - Tap to act. Swipe only on Words rows (dismiss), with Undo. Long-press is left to system text selection, which works in all chat text so words can be copied.
-- Bottom sheets for setup, word detail and the BYOK explanation. A dialog only for the key-removal confirmation.
+- Bottom sheets for setup and word detail. Dialogs for the BYOK explanation and key-removal confirmation.
 - Snackbars, one at a time, about 5 s, for reversible actions (Undo) and quiet confirmations.
 - Leaving a session is never blocked or confirmed: everything resumes.
 - Motion: short (150–250 ms) fades and slides only. The progress bar animates its fill. Reduce Motion turns animations into instant changes.

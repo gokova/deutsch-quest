@@ -35,3 +35,8 @@
 - source_plan: `_bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/tickets/story-play-one-luckentext-round-trip-plan.md`
   summary: RESOLVED (2026-12-24, Winston) — AD-23 corrected to say the synthetic start turn is sent on every call, matching `GeminiTutorProvider.buildRequestBody()`. This plan's frozen Acceptance Criteria still say "on the opening call" only; left as-is, since the plan is a frozen build-plan record, not live architecture.
   evidence: Verified at `core/ai/src/commonMain/kotlin/com/gokova/deutschquest/core/ai/gemini/GeminiTutorProvider.kt:223-225`; AD-23 fixed in `arch-epic-first-exercise-end-to-end.md`.
+
+## Deferred from: code review of story-friends-set-up-the-app-on-their-own-plan (2026-12-25)
+- `TutorLanguage` in `:core:model` only defines `ENGLISH` and `SessionViewModel.openSession()` hardcodes `TutorLanguage.ENGLISH` instead of passing the stored tutor-language preference from Onboarding/Settings; deferred by Gokmen — injecting tutor language into Practice/Session is scoped to Story 1.3.
+- `SettingsModule.ios.kt` stores `settings.preferences_pb` in `NSDocumentDirectory` (iCloud-backed) and drops `NSError` (`error = null`), matching `DatabaseModule.ios.kt`; move both to `NSApplicationSupportDirectory` with backup exclusion together.
+- `E01-REQ-30` (`OKR-9`) timed clean-device README setup run (≤10 min) is a manual human check to run and record in the PR before merge (after Group 3 `TEAM_ID` README fix).

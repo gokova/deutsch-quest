@@ -5,4 +5,46 @@
     <string name="key_save">Save key</string>
     <string name="key_save_failed">Could not save the key. Try again.</string>
     <string name="key_saved_label">Saved key: %1$s</string>
+    <string name="key_continue">Next</string>
+    <string name="key_skip">Skip</string>
+    <string name="key_byok_help">Help</string>
+
+    <string name="byok_title">Bring your own key</string>
+    <string name="byok_description">DeutschQuest uses your own Gemini API key, free from Google. Your answers go straight to Gemini; DeutschQuest never sees or stores them elsewhere.</string>
+    <string name="byok_add_key">Add key</string>
+    <string name="byok_not_now">Not now</string>
+    <string name="byok_got_it">Got it</string>
+
+    <string name="onboarding_languages_title">Languages</string>
+    <string name="onboarding_languages_description">The tutor explains things in the language below. You can change this later in Settings.</string>
+    <string name="onboarding_tutor_language_label">Tutor language</string>
+    <string name="onboarding_next">Next</string>
+
+    <string name="onboarding_done_title">All set</string>
+    <string name="onboarding_done_description">Open Practice and start your first Lückentext.</string>
+    <string name="onboarding_done_action">Done</string>
+    <string name="onboarding_done_save_failed">Could not save setup. Try again.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_tutor_language_label">Tutor language</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_key_label">Gemini key</string>
+    <string name="settings_key_add">Add key</string>
+    <string name="settings_key_replace">Replace</string>
+    <string name="settings_key_remove">Remove</string>
+    <string name="settings_key_remove_confirm_title">Remove the Gemini key?</string>
+    <string name="settings_key_remove_confirm_body">You will need to add a key again before you can practise.</string>
+    <string name="settings_key_remove_confirm_action">Remove</string>
+    <string name="settings_key_remove_cancel">Cancel</string>
+    <string name="settings_version_label">Version %1$s</string>
+    <string name="settings_interface_language_label">Interface language</string>
+    <string name="settings_update_failed">Could not update settings. Try again.</string>
+
+    <string name="language_name_en">English</string>
+    <string name="language_name_de">German</string>
+    <string name="language_name_tr">Turkish</string>
 </resources>

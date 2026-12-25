@@ -60,3 +60,43 @@ Run unit tests, static analysis, and Android debug build locally:
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same three checks on Linux and the iOS simulator tests on macOS for every pull request and push.
+
+---
+
+## Get your own Gemini key
+
+DeutschQuest is bring-your-own-key (BYOK): every install talks to Google Gemini with your own API key, never a shared one.
+
+1. Go to [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and sign in with any Google account.
+2. Click **Create API key** and copy it.
+3. The **free tier** is enough to practise with — it has a per-minute rate limit, so a fast run of answers can occasionally need a retry. A **paid key** (enable billing on the same Google Cloud project) removes that limit if you plan to use the app a lot.
+4. Paste the key into the app's key field (onboarding step 2, or Settings → Gemini key → Add key / Replace). It is kept encrypted on your device (Android Keystore / iOS Keychain) and never leaves it except in calls to Gemini.
+
+## Build and run on Android
+
+1. Install [Android Studio](https://developer.android.com/studio) (a recent stable release) and open this project's root folder.
+2. Let Gradle sync finish (first sync downloads dependencies and can take a few minutes).
+3. Pick an Android device or emulator (API 24+).
+4. Run the `androidApp` configuration, or from a terminal:
+   ```bash
+   ./gradlew :androidApp:installDebug
+   ```
+5. On first launch, follow onboarding: Next through the languages step, paste your Gemini key (see above) and save it, then Done. The first Lückentext question should appear within a few seconds of tapping the exercise tile.
+
+## Build and run on iOS
+
+1. Install Xcode (a recent stable release), a JDK (with `JAVA_HOME` configured), and the Android SDK (installing Android Studio sets both up cleanly) so Xcode's Gradle phase can build the `shared` framework.
+2. Open `iosApp/iosApp.xcodeproj` in Xcode.
+3. If running on a physical device, set your team locally in `iosApp/Configuration/Config.xcconfig` (do not commit this personal change):
+   ```
+   TEAM_ID=yourteamid
+   ```
+   (Replace `yourteamid` with your 10-character Apple Developer Team ID, with no leading hyphen — for a free Apple ID, sign into Xcode → Settings → Accounts and view your Personal Team ID under Signing & Capabilities; paid accounts also show it at [developer.apple.com/account](https://developer.apple.com/account). Xcode uses it for signing and appends it to the bundle identifier so your device doesn't collide with anyone else's build. Running on the iOS Simulator needs no `TEAM_ID`.)
+4. Select the `iosApp` scheme and a simulator or your own device, then Run (`⌘R`). Xcode's Run Script build phase invokes Gradle to build and embed the `shared` framework automatically.
+5. **Free Apple ID accounts:** an app installed with a free (non-paid) developer account expires after **7 days** and needs reinstalling from Xcode. Your data (saved words, settings, progress) is kept on-device and is **not** lost by this — reinstalling just re-signs the app; it does not clear app storage unless you also delete the app first.
+
+## Troubleshooting
+
+- **"Gemini didn't accept this key"**: double-check you copied the whole key with no extra spaces, or generate a new one at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+- **"Gemini's free limit is used up for now"**: the free tier's per-minute rate limit was hit; wait a minute and retry, or switch to a paid key.
+- **iOS build fails with a signing error**: make sure `TEAM_ID` is set in `iosApp/Configuration/Config.xcconfig` and that you're signed into your Apple ID in Xcode (Settings → Accounts).

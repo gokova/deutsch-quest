@@ -1,6 +1,7 @@
 package com.gokova.deutschquest.feature.onboarding.domain
 
 import com.gokova.deutschquest.feature.onboarding.domain.usecase.ObserveMaskedApiKeyUseCase
+import com.gokova.deutschquest.feature.onboarding.domain.usecase.RemoveApiKeyUseCase
 import com.gokova.deutschquest.feature.onboarding.domain.usecase.SaveApiKeyUseCase
 import com.gokova.deutschquest.feature.onboarding.fake.FakeApiKeyRepository
 import kotlinx.coroutines.flow.first
@@ -45,5 +46,15 @@ class ApiKeyUseCasesTest {
                 )().first()
 
             assertEquals("••••••••-key", masked?.display)
+        }
+
+    @Test
+    fun remove_clearsTheStoredKey() =
+        runTest {
+            val repository = FakeApiKeyRepository(storedKey = "abc123-existing-key")
+
+            RemoveApiKeyUseCase(repository)()
+
+            assertNull(repository.observeMasked().first())
         }
 }

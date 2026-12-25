@@ -1,0 +1,46 @@
+<resources>
+    <string name="practice_title">Pratik yap</string>
+    <string name="practice_settings_action">Ayarlar</string>
+    <string name="practice_luckentext_tile">Lückentext</string>
+    <string name="practice_luckentext_tile_description">Almanca bir metindeki boşlukları doldur</string>
+
+    <string name="session_opening">Alıştırma başlatılıyor…</string>
+    <string name="session_open_failed">Alıştırma açılamadı.</string>
+    <string name="session_retry">Tekrar dene</string>
+    <string name="session_full_text_expand">Tam metin ▾</string>
+    <string name="session_full_text_collapse">Tam metin ▴</string>
+    <string name="session_answer_placeholder">Cevapların, her satıra bir tane…</string>
+    <string name="session_send">Gönder</string>
+    <string name="session_send_glyph">↑</string>
+    <string name="session_summary_title">Oturum özeti</string>
+    <string name="session_summary_score">%1$d / %2$d</string>
+    <string name="session_generic_failure">Bir şeyler ters gitti. Lütfen tekrar dene.</string>
+    <string name="session_typing">Öğretmen yazıyor</string>
+
+    <string name="grade_glyph_correct">✓</string>
+    <string name="grade_glyph_wrong">✗</string>
+    <string name="grade_answer">%1$s · %2$s</string>
+    <string name="grade_you_wrote">(senin yazdığın: %1$s)</string>
+    <string name="grade_spoken_correct">%1$s. madde, doğru. Cevap: %2$s. %3$s</string>
+    <string name="grade_spoken_wrong">%1$s. madde, yanlış. Doğrusu: %2$s. %3$s Kategori: %4$s.</string>
+    <string name="grade_spoken_you_wrote">Senin yazdığın: %1$s. %2$s</string>
+    <string name="session_summary_level">%1$s %2$d/%3$d</string>
+    <string name="session_summary_mistake">%1$s: %2$d</string>
+
+    <string name="mistake_gender_and_articles">Cinsiyet ve artikeller</string>
+    <string name="mistake_case_endings">Hâl ekleri</string>
+    <string name="mistake_adjective_endings">Sıfat çekim ekleri</string>
+    <string name="mistake_prepositions_and_case">Edatlar ve aldıkları hâl</string>
+    <string name="mistake_verb_conjugation">Fiil çekimi</string>
+    <string name="mistake_tense_and_auxiliaries">Zaman ve yardımcı fiiller</string>
+    <string name="mistake_word_order">Kelime sırası</string>
+    <string name="mistake_separable_verbs">Ayrılabilen fiiller</string>
+    <string name="mistake_passive">Edilgen çatı</string>
+    <string name="mistake_konjunktiv">Konjunktiv</string>
+    <string name="mistake_connectors_and_clauses">Bağlaçlar ve yan cümleler</string>
+    <string name="mistake_plural_forms">Çoğul biçimleri</string>
+    <string name="mistake_spelling_and_capitals">Yazım ve büyük harf kullanımı</string>
+    <string name="mistake_word_choice_and_collocations">Kelime seçimi ve eş dizimler</string>
+    <string name="mistake_reading_comprehension">Okuduğunu anlama</string>
+    <string name="mistake_other">Diğer</string>
+</resources>

@@ -1,9 +1,11 @@
 package com.gokova.deutschquest.navigation
 
-import com.gokova.deutschquest.feature.onboarding.domain.usecase.ObserveMaskedApiKeyUseCase
-import com.gokova.deutschquest.navigation.fake.FakeApiKeyRepository
+import com.gokova.deutschquest.feature.onboarding.domain.repository.SettingsRepository
+import com.gokova.deutschquest.feature.onboarding.domain.usecase.ObserveOnboardingDoneUseCase
+import com.gokova.deutschquest.navigation.fake.FakeSettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -25,37 +27,44 @@ class StartViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun noStoredKey_startsOnTheKeyScreen() =
+    fun onboardingNotDone_startsOnOnboarding() =
         runTest(dispatcher) {
-            val viewModel = viewModelWith(storedKey = null)
+            val viewModel =
+                StartViewModel(
+                    ObserveOnboardingDoneUseCase(FakeSettingsRepository(onboardingDone = false)),
+                )
             assertEquals(StartUiState.Loading, viewModel.uiState.value)
 
             advanceUntilIdle()
 
-            assertEquals(StartUiState.Ready(needsKey = true), viewModel.uiState.value)
+            assertEquals(StartUiState.Ready(needsOnboarding = true), viewModel.uiState.value)
         }
 
     @Test
-    fun storedKey_startsOnPractice() =
-        runTest(dispatcher) {
-            val viewModel = viewModelWith(storedKey = "abc123-stored-key")
-
-            advanceUntilIdle()
-
-            assertEquals(StartUiState.Ready(needsKey = false), viewModel.uiState.value)
-        }
-
-    @Test
-    fun unreadableStore_fallsBackToTheKeyScreen() =
+    fun onboardingDone_startsOnPractice() =
         runTest(dispatcher) {
             val viewModel =
-                StartViewModel(ObserveMaskedApiKeyUseCase(FakeApiKeyRepository(failOnRead = true)))
+                StartViewModel(
+                    ObserveOnboardingDoneUseCase(FakeSettingsRepository(onboardingDone = true)),
+                )
 
             advanceUntilIdle()
 
-            assertEquals(StartUiState.Ready(needsKey = true), viewModel.uiState.value)
+            assertEquals(StartUiState.Ready(needsOnboarding = false), viewModel.uiState.value)
         }
 
-    private fun viewModelWith(storedKey: String?) =
-        StartViewModel(ObserveMaskedApiKeyUseCase(FakeApiKeyRepository(storedKey)))
+    @Test
+    fun unreadableSettings_fallsBackToOnboarding() =
+        runTest(dispatcher) {
+            val failingRepository =
+                object : SettingsRepository by FakeSettingsRepository() {
+                    override fun observeOnboardingDone() =
+                        flow<Boolean> { throw IllegalStateException("settings unavailable") }
+                }
+            val viewModel = StartViewModel(ObserveOnboardingDoneUseCase(failingRepository))
+
+            advanceUntilIdle()
+
+            assertEquals(StartUiState.Ready(needsOnboarding = true), viewModel.uiState.value)
+        }
 }
