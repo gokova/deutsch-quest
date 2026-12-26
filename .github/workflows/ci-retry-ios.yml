@@ -41,26 +41,29 @@ jobs:
               return json.loads(out)
 
           jobs_payload = gh_api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")
+          all_jobs = jobs_payload.get("jobs", [])
           failed_jobs = [
-              j for j in jobs_payload.get("jobs", [])
-              if j.get("conclusion") == "failure"
+              j for j in all_jobs
+              if j.get("conclusion") in ("failure", "cancelled", "startup_failure")
           ]
 
           if not failed_jobs:
-              print("No failed jobs found; skipping rerun.")
+              summary = [(j.get("name"), j.get("conclusion"), j.get("runner_id")) for j in all_jobs]
+              print(f"No failed/cancelled jobs found (jobs={summary}); skipping rerun.")
               sys.exit(0)
 
           lines = [
               f"### CI Failure Triage (Run `{run_id}`, Attempt `{attempt}`)",
               "",
-              "| Job | Runner ID | Executed Steps | Classification | Annotations |",
-              "| :--- | :--- | :--- | :--- | :--- |",
+              "| Job | Conclusion | Runner ID | Executed Steps | Classification | Annotations |",
+              "| :--- | :--- | :--- | :--- | :--- | :--- |",
           ]
 
           all_infra = True
           for job in failed_jobs:
               job_id = job["id"]
               name = job.get("name", str(job_id))
+              conclusion = job.get("conclusion")
               runner_id = job.get("runner_id")
               steps = job.get("steps") or []
               is_infra = (runner_id in (None, 0)) and (len(steps) == 0)
@@ -70,14 +73,20 @@ jobs:
               annotations_text = "None"
               try:
                   annotations = gh_api(f"repos/{repo}/check-runs/{job_id}/annotations")
-                  msgs = [a.get("message", "").replace("\n", " ").strip() for a in annotations if a.get("message")]
+                  msgs = [
+                      a.get("message", "").replace("\n", " ").replace("|", "\\|").strip()
+                      for a in annotations
+                      if a.get("message")
+                  ]
                   if msgs:
                       annotations_text = "; ".join(msgs)[:300]
               except Exception as exc:
                   annotations_text = f"(unavailable: {exc})"
 
               kind = "Infrastructure (runner not acquired)" if is_infra else "Build / Test failure"
-              lines.append(f"| {name} | `{runner_id}` | {len(steps)} | {kind} | {annotations_text} |")
+              lines.append(
+                  f"| {name} | `{conclusion}` | `{runner_id}` | {len(steps)} | {kind} | {annotations_text} |"
+              )
 
           lines.append("")
 
@@ -90,16 +99,31 @@ jobs:
               sys.exit(0)
 
           delay = 30 * attempt
-          lines.append(f"**Action:** Infrastructure-only failure detected. Waiting {delay}s before rerunning failed jobs...")
+          lines.append(f"**Action:** Infrastructure-only failure detected. Waiting {delay}s before rerunning affected job(s)...")
           if summary_path:
               with open(summary_path, "a", encoding="utf-8") as f:
                   f.write("\n".join(lines) + "\n")
           print("\n".join(lines))
 
           time.sleep(delay)
-          subprocess.run(
-              ["gh", "run", "rerun", run_id, "--repo", repo, "--failed"],
-              check=True,
-          )
-          print(f"Triggered rerun for failed jobs of run {run_id}.")
+          try:
+              for job in failed_jobs:
+                  subprocess.run(
+                      ["gh", "api", "-X", "POST", f"repos/{repo}/actions/jobs/{job['id']}/rerun"],
+                      check=True,
+                  )
+              print(f"Triggered job rerun for {[j['id'] for j in failed_jobs]} in run {run_id}.")
+          except subprocess.CalledProcessError:
+              try:
+                  subprocess.run(
+                      ["gh", "run", "rerun", run_id, "--repo", repo, "--failed"],
+                      check=True,
+                  )
+                  print(f"Triggered --failed rerun for run {run_id}.")
+              except subprocess.CalledProcessError:
+                  subprocess.run(
+                      ["gh", "run", "rerun", run_id, "--repo", repo],
+                      check=True,
+                  )
+                  print(f"Triggered full rerun fallback for run {run_id}.")
           PY
