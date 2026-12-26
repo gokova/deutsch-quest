@@ -1,8 +1,10 @@
 package com.gokova.deutschquest.core.ai.gemini
 
+import com.gokova.deutschquest.core.ai.domain.toSingleLines
 import com.gokova.deutschquest.core.ai.domain.ReplyGrade
 import com.gokova.deutschquest.core.ai.domain.ReplyItem
 import com.gokova.deutschquest.core.ai.domain.ReplyWord
+import com.gokova.deutschquest.core.ai.domain.Suggestions
 import com.gokova.deutschquest.core.ai.domain.TokenUsage
 import com.gokova.deutschquest.core.ai.domain.TutorReply
 import com.gokova.deutschquest.core.model.Level
@@ -16,24 +18,42 @@ internal fun parseReplyText(
     text: String,
     response: GeminiResponse,
 ): TutorReply? {
-    val usage =
-        TokenUsage(
-            inputTokens = response.usageMetadata?.promptTokenCount ?: 0,
-            outputTokens =
-                (response.usageMetadata?.candidatesTokenCount ?: 0) +
-                    (response.usageMetadata?.thoughtsTokenCount ?: 0),
-        )
     return try {
-        json.decodeFromString(TutorReplyDto.serializer(), text).toDomain(usage)
+        json.decodeFromString(TutorReplyDto.serializer(), text).toDomain(response.tokenUsage())
     } catch (_: Exception) {
         null
     }
 }
 
+private const val MAX_SUGGESTIONS = 5
+
+internal fun parseSuggestionsText(
+    json: Json,
+    text: String,
+    response: GeminiResponse,
+): Suggestions? =
+    try {
+        val dto = json.decodeFromString(SuggestionsDto.serializer(), text)
+        Suggestions(dto.topics.toChips(), dto.focuses.toChips(), response.tokenUsage())
+    } catch (_: Exception) {
+        null
+    }
+
+private fun List<String>.toChips(): List<String> =
+    toSingleLines().distinct().take(MAX_SUGGESTIONS)
+
+private fun GeminiResponse.tokenUsage(): TokenUsage =
+    TokenUsage(
+        inputTokens = usageMetadata?.promptTokenCount ?: 0,
+        outputTokens =
+            (usageMetadata?.candidatesTokenCount ?: 0) +
+                (usageMetadata?.thoughtsTokenCount ?: 0),
+    )
+
 internal fun TutorReplyDto.toDomain(usage: TokenUsage): TutorReply =
     TutorReply(
         text = text,
-        pinned = pinned,
+        pinned = pinned.withUniformGaps(items.map { it.id }.toSet()),
         topic = topic,
         targetWords = targetWords,
         items = items.map { it.toDomain() },

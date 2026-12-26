@@ -1,5 +1,17 @@
 package com.gokova.deutschquest.feature.practice.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import com.gokova.deutschquest.core.ai.domain.PracticeMode
+import com.gokova.deutschquest.core.ai.domain.SessionOptions
+import com.gokova.deutschquest.feature.practice.domain.model.DEFAULT_SESSION_OPTIONS
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -198,6 +210,127 @@ abstract class SessionContentContract {
             setContent { DeutschQuestTheme { SessionContent(long, actions()) } }
 
             onNodeWithText("Zeile 29").assertIsDisplayed()
+        }
+
+    @Test
+    fun theSummaryChips_leadToTheirActions() =
+        runComposeUiTest {
+            val tapped = mutableListOf<String>()
+            val finished =
+                content.copy(
+                    isFinished = true,
+                    summary = SessionSummaryUi(1, 1, emptyList(), emptyList()),
+                )
+            val keepPractising =
+                KeepPractisingActions(
+                    onRepeat = { tapped.add("repeat") },
+                    onHarder = { tapped.add("harder") },
+                    onNewTopic = { tapped.add("topic") },
+                    onOtherExercise = { tapped.add("other") },
+                )
+            setContent {
+                DeutschQuestTheme {
+                    SessionContent(finished, SessionActions({}, {}, keepPractising))
+                }
+            }
+
+            listOf("Repeat", "Harder", "New topic", "Other exercise").forEach {
+                onNodeWithText(it).performClick()
+            }
+
+            assertEquals(listOf("repeat", "harder", "topic", "other"), tapped)
+        }
+
+    @Test
+    fun theSetupSheet_showsEveryRow_andStarts() =
+        runComposeUiTest {
+            var started = false
+            val state =
+                SetupUiState.Content(
+                    options = DEFAULT_SESSION_OPTIONS,
+                    focusChips = listOf("CASE_ENDINGS"),
+                    topicChips = listOf("Reisen"),
+                )
+            setContent {
+                DeutschQuestTheme {
+                    SetupSheetContent(state, SetupActions(onStart = { started = true }))
+                }
+            }
+
+            listOf("Standard", "Hard", "Mixed", "Case endings", "Reisen").forEach {
+                onNodeWithText(it).assertExists()
+            }
+            listOf("A1", "8", "Standard").forEach { onNodeWithText(it).assertIsSelected() }
+            listOf("B2", "10", "Hard", "Mixed", "Case endings", "Reisen").forEach {
+                onNodeWithText(it).assertIsNotSelected()
+            }
+            assertEquals(2, onAllNodesWithText("Tutor picks").fetchSemanticsNodes().size)
+            repeat(2) { index -> onAllNodesWithText("Tutor picks")[index].assertIsSelected() }
+            repeat(2) { index -> onAllNodesWithText("Custom")[index].assertIsNotSelected() }
+            onNodeWithTag(SETUP_START_TAG).performScrollTo().performClick()
+
+            assertTrue(started)
+        }
+
+    @Test
+    fun theSetupSheet_deduplicatesCollidingPresetAndCachedFocus_andHighlightsSelected() =
+        runComposeUiTest {
+            val state =
+                SetupUiState.Content(
+                    options =
+                        DEFAULT_SESSION_OPTIONS.copy(
+                            levels = listOf(Level.A2, Level.B1),
+                            itemCount = 10,
+                            mode = PracticeMode.MIXED,
+                            focus = "CASE_ENDINGS",
+                            topic = "Reisen",
+                        ),
+                    focusChips = listOf("Case endings", "Passiv", "CASE_ENDINGS"),
+                    topicChips = listOf("Reisen"),
+                )
+            setContent { DeutschQuestTheme { SetupSheetContent(state, SetupActions()) } }
+
+            onNodeWithText("Case endings").assertIsSelected()
+            onNodeWithText("Passiv").assertIsNotSelected()
+            onNodeWithText("Reisen").assertIsSelected()
+            listOf("A2", "B1", "10", "Mixed").forEach { onNodeWithText(it).assertIsSelected() }
+            onNodeWithText("A1").assertIsNotSelected()
+        }
+
+    @Test
+    fun sessionHeader_showsExerciseTitleAndSetupSummary() =
+        runComposeUiTest {
+            val options =
+                SessionOptions(
+                    levels = listOf(Level.A2, Level.B1),
+                    itemCount = 10,
+                    mode = PracticeMode.MIXED,
+                )
+            setContent { DeutschQuestTheme { SessionHeader(options = options, onBack = {}) } }
+
+            onNodeWithText("Lückentext").assertExists()
+            onNodeWithText("A2+B1 · 10 blanks · Mixed").assertExists()
+        }
+
+    @Test
+    fun newTopic_scrollsAShortSheetToTheTopicRow() =
+        runComposeUiTest {
+            val state =
+                SetupUiState.Content(
+                    options = DEFAULT_SESSION_OPTIONS,
+                    focusChips = listOf("CASE_ENDINGS"),
+                    topicChips = listOf("Reisen"),
+                )
+            setContent {
+                DeutschQuestTheme {
+                    Box(Modifier.height(240.dp)) {
+                        SetupSheetContent(state, SetupActions(), showTopicRow = true)
+                    }
+                }
+            }
+
+            onNodeWithText("Reisen").assertIsDisplayed()
+            onNodeWithText("Lückentext").assertIsNotDisplayed()
         }
 
     private fun actions(

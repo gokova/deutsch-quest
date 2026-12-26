@@ -20,6 +20,38 @@ interface SessionDao {
     @Update
     suspend fun update(session: SessionEntity)
 
+    @Query(
+        "SELECT * FROM session WHERE exerciseType = :exerciseType " +
+            "ORDER BY openedAt DESC, id DESC LIMIT 1",
+    )
+    suspend fun latest(exerciseType: String): SessionEntity?
+
+    /** INV-16: every still ACTIVE session becomes LEFT; returns how many did. */
+    @Query(
+        "UPDATE session SET status = 'LEFT', leftCount = leftCount + 1, lastActionAt = :now " +
+            "WHERE status = 'ACTIVE'",
+    )
+    suspend fun leaveAllActive(now: Long): Int
+
+    @Query(
+        "UPDATE session SET status = 'LEFT', leftCount = leftCount + 1, lastActionAt = :now " +
+            "WHERE id = :id AND status = 'ACTIVE'",
+    )
+    suspend fun leave(
+        id: Long,
+        now: Long,
+    )
+
+    @Query(
+        "UPDATE session SET inputTokens = inputTokens + :input, " +
+            "outputTokens = outputTokens + :output WHERE id = :id",
+    )
+    suspend fun addTokens(
+        id: Long,
+        input: Long,
+        output: Long,
+    )
+
     /**
      * INV-18: the exercise's most recent sessions, newest first, to avoid repeating their topics.
      */

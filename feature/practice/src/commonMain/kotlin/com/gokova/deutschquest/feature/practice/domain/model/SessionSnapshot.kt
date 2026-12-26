@@ -41,8 +41,6 @@ data class SessionSnapshot(
     val isFinished: Boolean get() = status == SessionStatus.FINISHED
 }
 
-/**
- * Fixed first-time options for 1b's tile tap (A1, 8 blanks, Standard); story 3 adds a setup sheet.
- */
+/** The setup sheet's first-time choices (E01-REQ-31). */
 val DEFAULT_SESSION_OPTIONS =
     SessionOptions(levels = listOf(Level.A1), itemCount = 8, mode = PracticeMode.STANDARD)

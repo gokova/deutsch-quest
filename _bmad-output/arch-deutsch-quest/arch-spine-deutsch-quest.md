@@ -151,7 +151,7 @@ flowchart TD
 ### AD-4 — Tutor provider seam [ADOPTED]
 - **Binds:** E01, E02, v2 providers
 - **Prevents:** Gemini types leaking into features, and a rewrite when ChatGPT or Claude arrive.
-- **Rule:** `:core:ai` exposes one suspend call, `reply(TutorRequest): Result<TutorReply>`, with domain types only. Gemini is the only v1 implementation. The model id lives in one config object.
+- **Rule:** `:core:ai` exposes two suspend calls with domain types only: `reply(TutorRequest): Result<TutorReply>` for every exercise turn, and `suggest(SuggestionRequest): Result<Suggestions>` for the next session's topic and focus chips. Gemini is the only v1 implementation. The model id lives in one config object.
 - **Why:** OpenAI and Claude also offer schema-forced JSON output (from memory, check when v2 starts), so the same `TutorReply` fits them.
 
 ### AD-5 — Tutor reply is schema-forced JSON [ADOPTED]

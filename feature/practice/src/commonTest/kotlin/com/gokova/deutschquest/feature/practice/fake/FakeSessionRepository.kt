@@ -1,5 +1,7 @@
 package com.gokova.deutschquest.feature.practice.fake
 
+import com.gokova.deutschquest.core.ai.domain.TokenUsage
+import com.gokova.deutschquest.feature.practice.domain.model.CreatedSession
 import com.gokova.deutschquest.core.ai.domain.PracticeData
 import com.gokova.deutschquest.core.ai.domain.SessionOptions
 import com.gokova.deutschquest.core.ai.domain.TutorReply
@@ -13,6 +15,7 @@ import com.gokova.deutschquest.feature.practice.domain.model.SessionSnapshot
 import com.gokova.deutschquest.feature.practice.domain.model.SessionStatus
 import com.gokova.deutschquest.feature.practice.domain.model.TurnChanges
 import com.gokova.deutschquest.feature.practice.domain.repository.SessionRepository
+import kotlinx.coroutines.CompletableDeferred
 
 /** In-memory [SessionRepository] for use-case and ViewModel tests. One session at a time. */
 class FakeSessionRepository(
@@ -30,6 +33,7 @@ class FakeSessionRepository(
     )
 
     var failCreateSession = false
+    var createGate: CompletableDeferred<Unit>? = null
 
     /** When set, the first read after a saved turn finds nothing. */
     var loseReadAfterApply = false
@@ -60,10 +64,38 @@ class FakeSessionRepository(
         tutorLanguage: TutorLanguage,
         openKind: String,
         now: Long,
-    ): Long {
+    ): CreatedSession {
+        createGate?.await()
         if (failCreateSession) error("create failed")
         lastCreatedArgs = CreatedSessionArgs(exerciseType, options, tutorLanguage, openKind)
-        return snapshot.id
+        snapshot = snapshot.copy(options = options, tutorLanguage = tutorLanguage)
+        return CreatedSession(snapshot.id, leftAnother)
+    }
+
+    var leftAnother = false
+    var latest: SessionOptions? = null
+    var failLatestOptions = false
+    val leftSessionIds = mutableListOf<Long>()
+    val addedTokens = mutableListOf<TokenUsage>()
+    val recentPracticeSessionIds = mutableListOf<Long>()
+
+    override suspend fun leaveSession(
+        sessionId: Long,
+        now: Long,
+    ) {
+        leftSessionIds.add(sessionId)
+    }
+
+    override suspend fun latestOptions(exerciseType: ExerciseType): SessionOptions? {
+        if (failLatestOptions) error("read failed")
+        return latest
+    }
+
+    override suspend fun addTokens(
+        sessionId: Long,
+        usage: TokenUsage,
+    ) {
+        addedTokens.add(usage)
     }
 
     override suspend fun getSnapshot(sessionId: Long): SessionSnapshot? {
@@ -122,5 +154,8 @@ class FakeSessionRepository(
         exerciseType: ExerciseType,
         currentSessionId: Long,
         limit: Int,
-    ): PracticeData = practiceData
+    ): PracticeData {
+        recentPracticeSessionIds.add(currentSessionId)
+        return practiceData
+    }
 }

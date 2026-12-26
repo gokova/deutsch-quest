@@ -24,9 +24,7 @@ import com.gokova.deutschquest.feature.onboarding.navigation.onboardingDestinati
 import com.gokova.deutschquest.feature.onboarding.navigation.settingsDestination
 import com.gokova.deutschquest.feature.onboarding.presentation.ByokDialog
 import com.gokova.deutschquest.feature.practice.navigation.PracticeRoute
-import com.gokova.deutschquest.feature.practice.navigation.SessionRoute
 import com.gokova.deutschquest.feature.practice.navigation.sessionDestination
-import com.gokova.deutschquest.feature.practice.presentation.PracticeScreen
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Which of the dialog's 3 entry points (Skip, the (?) help button, a keyless Practice tile)
@@ -75,8 +73,8 @@ fun AppNavHost(
                     onShowByok = { byokOriginName = ByokOrigin.Help.name },
                     onSkip = { byokOriginName = ByokOrigin.OnboardingSkip.name },
                 )
-                composable<PracticeRoute> {
-                    PracticeDestinationContent(navController) {
+                composable<PracticeRoute> { entry ->
+                    PracticeDestinationContent(navController, entry.savedStateHandle) {
                         byokOriginName = ByokOrigin.PracticeTile.name
                     }
                 }
@@ -91,7 +89,7 @@ fun AppNavHost(
                     onKeySaved = { navController.popBackStack<ApiKeyRoute>(inclusive = true) },
                     onShowByok = { byokOriginName = ByokOrigin.Help.name },
                 )
-                sessionDestination()
+                sessionDestination(navController.sessionNavigation())
             }
 
             byokOrigin?.let { origin ->
@@ -103,28 +101,6 @@ fun AppNavHost(
             }
         }
     }
-}
-
-@Composable
-private fun PracticeDestinationContent(
-    navController: NavHostController,
-    onNoKeyTileTap: () -> Unit,
-) {
-    val gateViewModel: PracticeGateViewModel = koinViewModel()
-    val gate by gateViewModel.uiState.collectAsStateWithLifecycle()
-    val ready = gate as? PracticeGateUiState.Ready
-    PracticeScreen(
-        hasKey = ready?.hasKey ?: false,
-        onOpenSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
-        onStartLueckentext = {
-            if (ready != null) {
-                navController.navigate(SessionRoute) { launchSingleTop = true }
-            }
-        },
-        onNoKeyTileTap = {
-            if (ready != null) onNoKeyTileTap()
-        },
-    )
 }
 
 @Composable

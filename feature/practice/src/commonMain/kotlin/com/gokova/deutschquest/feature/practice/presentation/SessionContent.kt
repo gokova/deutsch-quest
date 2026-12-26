@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import com.gokova.deutschquest.core.ui.component.GoButton
 import com.gokova.deutschquest.core.ui.theme.spacing
 import com.gokova.deutschquest.feature.practice.generated.resources.Res
@@ -57,11 +59,13 @@ private fun OpenFailedContent(
     Column(
         modifier = modifier.fillMaxSize().padding(MaterialTheme.spacing.screenHorizontal),
         verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = stringResource(Res.string.session_open_failed),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
             modifier = Modifier.testTag(SESSION_OPEN_FAILED_TAG),
         )
         GoButton(

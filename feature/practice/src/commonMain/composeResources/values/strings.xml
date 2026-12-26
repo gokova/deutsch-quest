@@ -43,4 +43,24 @@
     <string name="mistake_word_choice_and_collocations">Word choice and collocations</string>
     <string name="mistake_reading_comprehension">Reading comprehension</string>
     <string name="mistake_other">Other</string>
+
+    <string name="session_back">Back</string>
+    <string name="session_setup_summary">%1$s · %2$d blanks · %3$s</string>
+    <string name="session_saved_to_recent">%1$s saved to Recent</string>
+    <string name="setup_level">Level</string>
+    <string name="setup_count">Blanks</string>
+    <string name="setup_mode">Mode</string>
+    <string name="setup_mode_standard">Standard</string>
+    <string name="setup_mode_hard">Hard</string>
+    <string name="setup_mode_mixed">Mixed</string>
+    <string name="setup_focus">Focus</string>
+    <string name="setup_topic">Topic</string>
+    <string name="setup_tutor_picks">Tutor picks</string>
+    <string name="setup_custom">Custom</string>
+    <string name="setup_custom_placeholder">Type your own…</string>
+    <string name="setup_start">Start</string>
+    <string name="summary_repeat">Repeat</string>
+    <string name="summary_harder">Harder</string>
+    <string name="summary_new_topic">New topic</string>
+    <string name="summary_other_exercise">Other exercise</string>
 </resources>

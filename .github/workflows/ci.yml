@@ -90,6 +90,16 @@ jobs:
           echo "IOS_SIM_DEVICE=$UDID" >> "$GITHUB_ENV"
       - name: iOS simulator tests and Shared framework link
         run: ./gradlew iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
+      # Also checks the iOS 16.0 deployment target and the Xcode project.
+      - name: Build the iOS app
+        run: >-
+          xcodebuild build
+          -project iosApp/iosApp.xcodeproj
+          -target iosApp
+          -configuration Debug
+          -sdk iphonesimulator
+          ARCHS=arm64
+          CODE_SIGNING_ALLOWED=NO
       - name: Log simulator diagnostics on failure
         if: failure()
         run: xcrun simctl list devices booted || true
@@ -103,6 +113,3 @@ jobs:
             **/build/test-results/**
           retention-days: 14
           if-no-files-found: ignore
-      # TODO: add an `xcodebuild` build of iosApp here (it also checks the iOS 16.0 deployment
-      #  target and the Xcode project) once iosApp has stabilised; owner: epic E01 follow-up
-      #  after story 2.

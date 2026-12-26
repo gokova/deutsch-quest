@@ -106,13 +106,17 @@ jobs:
           print("\n".join(lines))
 
           time.sleep(delay)
+          # A job rerun starts a new run attempt, which refuses further job reruns, so several
+          # failed jobs go through the single --failed call below.
           try:
-              for job in failed_jobs:
-                  subprocess.run(
-                      ["gh", "api", "-X", "POST", f"repos/{repo}/actions/jobs/{job['id']}/rerun"],
-                      check=True,
-                  )
-              print(f"Triggered job rerun for {[j['id'] for j in failed_jobs]} in run {run_id}.")
+              if len(failed_jobs) != 1:
+                  raise subprocess.CalledProcessError(1, "per-job rerun")
+              job_id = failed_jobs[0]["id"]
+              subprocess.run(
+                  ["gh", "api", "-X", "POST", f"repos/{repo}/actions/jobs/{job_id}/rerun"],
+                  check=True,
+              )
+              print(f"Triggered job rerun for {job_id} in run {run_id}.")
           except subprocess.CalledProcessError:
               try:
                   subprocess.run(

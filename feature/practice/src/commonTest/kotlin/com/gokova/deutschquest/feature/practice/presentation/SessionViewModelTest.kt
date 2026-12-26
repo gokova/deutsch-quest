@@ -1,5 +1,11 @@
 package com.gokova.deutschquest.feature.practice.presentation
 
+import com.gokova.deutschquest.core.ai.domain.PracticeData
+import com.gokova.deutschquest.core.ai.domain.Suggestions
+import com.gokova.deutschquest.feature.practice.domain.usecase.LeaveSessionUseCase
+import com.gokova.deutschquest.feature.practice.domain.usecase.RefreshSuggestionsUseCase
+import com.gokova.deutschquest.feature.practice.fake.FakeSuggestionRepository
+import kotlinx.coroutines.CoroutineScope
 import com.gokova.deutschquest.core.ai.domain.PracticeMode
 import com.gokova.deutschquest.core.ai.domain.ReplyGrade
 import com.gokova.deutschquest.core.ai.domain.ReplyItem
@@ -13,7 +19,6 @@ import com.gokova.deutschquest.core.model.Level
 import com.gokova.deutschquest.core.model.MistakeCategory
 import com.gokova.deutschquest.core.model.TutorLanguage
 import com.gokova.deutschquest.feature.practice.domain.TurnPolicy
-import com.gokova.deutschquest.feature.practice.domain.model.DEFAULT_SESSION_OPTIONS
 import com.gokova.deutschquest.feature.practice.domain.usecase.GetSessionSnapshotUseCase
 import com.gokova.deutschquest.feature.practice.domain.usecase.PlayTurnUseCase
 import com.gokova.deutschquest.feature.practice.domain.usecase.StartSessionUseCase
@@ -45,6 +50,8 @@ class SessionViewModelTest {
     private val options =
         SessionOptions(listOf(Level.A2, Level.B1), itemCount = 4, mode = PracticeMode.STANDARD)
     private val repository = FakeSessionRepository(options)
+    private val suggestionRepository = FakeSuggestionRepository()
+    private var language = TutorLanguage.ENGLISH
     private val failure = Result.failure<TutorReply>(TutorException(TutorError.Network))
 
     @BeforeTest
@@ -54,11 +61,21 @@ class SessionViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(provider: FakeTutorProvider): SessionViewModel {
+        return viewModel(repository, provider)
+    }
+
+    private fun viewModel(
+        repository: FakeSessionRepository,
+        provider: FakeTutorProvider,
+    ): SessionViewModel {
         val clock = FakePracticeClock()
+        val scope = CoroutineScope(dispatcher)
         return SessionViewModel(
-            StartSessionUseCase(repository, clock),
+            StartSessionUseCase(repository, { language }, clock),
             PlayTurnUseCase(repository, provider, TurnPolicy(), clock),
             GetSessionSnapshotUseCase(repository),
+            LeaveSessionUseCase(repository, clock, scope),
+            RefreshSuggestionsUseCase(repository, suggestionRepository, provider, scope),
         )
     }
 
@@ -99,7 +116,7 @@ class SessionViewModelTest {
     )
 
     private fun TestScope.opened(viewModel: SessionViewModel): SessionUiState.Content {
-        viewModel.start()
+        viewModel.start(options)
         advanceUntilIdle()
         return assertIs(viewModel.uiState.value)
     }
@@ -145,7 +162,7 @@ class SessionViewModelTest {
     fun aFailedOpening_canBeRetried() =
         runTest(dispatcher) {
             val viewModel = viewModel(FakeTutorProvider(mutableListOf(failure, opening)))
-            viewModel.start()
+            viewModel.start(options)
             advanceUntilIdle()
             assertEquals(SessionUiState.OpenFailed, viewModel.uiState.value)
 
@@ -205,20 +222,83 @@ class SessionViewModelTest {
         }
 
     @Test
-    fun open_usesDefaultOptionsAndLanguage() =
+    fun open_usesTheGivenOptionsAndTheStoredTutorLanguage() =
         runTest(dispatcher) {
-            val viewModel = viewModel(FakeTutorProvider(mutableListOf(opening)))
-            opened(viewModel)
+            language = TutorLanguage.TURKISH
+            val provider = FakeTutorProvider(mutableListOf(opening))
+            opened(viewModel(provider))
 
             assertEquals(
                 FakeSessionRepository.CreatedSessionArgs(
                     ExerciseType.LUECKENTEXT,
-                    DEFAULT_SESSION_OPTIONS,
-                    TutorLanguage.ENGLISH,
+                    options,
+                    TutorLanguage.TURKISH,
                     "COLD",
                 ),
                 repository.lastCreatedArgs,
             )
+            assertEquals(TutorLanguage.TURKISH, provider.requests.single().tutorLanguage)
+        }
+
+    @Test
+    fun replacingAnActiveSession_emitsSavedToRecent() =
+        runTest(dispatcher) {
+            repository.leftAnother = true
+            val viewModel = viewModel(FakeTutorProvider(mutableListOf(opening)))
+            val events = mutableListOf<SessionUiEvent>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.events.toList(events)
+            }
+
+            opened(viewModel)
+
+            assertEquals(listOf<SessionUiEvent>(SessionUiEvent.ShowSavedToRecent), events)
+        }
+
+    @Test
+    fun leavingTheScreen_marksTheSessionLeft() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(FakeTutorProvider(mutableListOf(opening)))
+            opened(viewModel)
+
+            viewModel.onCleared()
+            advanceUntilIdle()
+
+            assertEquals(listOf(1L), repository.leftSessionIds)
+        }
+
+    @Test
+    fun aFinishedSession_cachesSuggestions_andAFailureKeepsTheOldOnes() =
+        runTest(dispatcher) {
+            val all = listOf("1", "2", "3", "4").map { grade(it, it != "4") }
+            val provider =
+                FakeTutorProvider(
+                    mutableListOf(opening, reply(grades = all), opening, reply(grades = all)),
+                )
+            provider.suggestions =
+                Result.success(Suggestions(listOf("Reisen"), listOf("Passiv"), TokenUsage(3, 4)))
+            val first = viewModel(provider)
+            opened(first)
+            first.onSend("answers")
+            advanceUntilIdle()
+
+            assertEquals(listOf("Reisen"), suggestionRepository.stored?.topics)
+            assertEquals(listOf("Passiv"), suggestionRepository.stored?.focuses)
+            assertEquals(listOf(TokenUsage(3, 4)), repository.addedTokens)
+            val req = provider.suggestionRequests.single()
+            assertEquals(listOf(Level.A2, Level.B1), req.levels)
+            assertEquals(TutorLanguage.ENGLISH, req.tutorLanguage)
+            assertEquals(listOf(MistakeCategory.CASE_ENDINGS), req.mistakeCategories)
+            assertEquals(0L, repository.recentPracticeSessionIds.last())
+
+            provider.suggestions = Result.failure(TutorException(TutorError.Network))
+            val second = viewModel(FakeSessionRepository(options), provider)
+            opened(second)
+            second.onSend("answers")
+            advanceUntilIdle()
+
+            assertEquals(2, provider.suggestionRequests.size)
+            assertEquals(listOf("Reisen"), suggestionRepository.stored?.topics)
         }
 
     @Test
@@ -226,7 +306,7 @@ class SessionViewModelTest {
         runTest(dispatcher) {
             val provider = FakeTutorProvider(mutableListOf(failure, opening))
             val viewModel = viewModel(provider)
-            viewModel.start()
+            viewModel.start(options)
             advanceUntilIdle()
             assertEquals(SessionUiState.OpenFailed, viewModel.uiState.value)
 
@@ -251,22 +331,17 @@ class SessionViewModelTest {
             val singleOptions =
                 SessionOptions(listOf(Level.A1), itemCount = 2, mode = PracticeMode.STANDARD)
             val singleRepo = FakeSessionRepository(singleOptions)
-            val clock = FakePracticeClock()
             val open2 = reply(items = listOf(ReplyItem("1", Level.A1), ReplyItem("2", Level.A1)))
             val partial = reply(grades = listOf(grade("1", true)))
             val finish = reply(grades = listOf(grade("2", false)))
             val provider = FakeTutorProvider(mutableListOf(open2, partial, partial, finish))
-            val vm =
-                SessionViewModel(
-                    StartSessionUseCase(singleRepo, clock),
-                    PlayTurnUseCase(singleRepo, provider, TurnPolicy(), clock),
-                    GetSessionSnapshotUseCase(singleRepo),
-                )
+            val vm = viewModel(singleRepo, provider)
             val events = mutableListOf<SessionUiEvent>()
             backgroundScope.launch(
                 UnconfinedTestDispatcher(testScheduler),
             ) { vm.events.toList(events) }
-            opened(vm)
+            vm.start(singleOptions)
+            advanceUntilIdle()
 
             val beforeBlank = vm.uiState.value
             vm.onSend("   ")
@@ -359,7 +434,7 @@ class SessionViewModelTest {
         runTest(dispatcher) {
             repository.failCreateSession = true
             val viewModel = viewModel(FakeTutorProvider(mutableListOf(opening)))
-            viewModel.start()
+            viewModel.start(options)
             advanceUntilIdle()
             assertEquals(SessionUiState.OpenFailed, viewModel.uiState.value)
 
@@ -376,7 +451,7 @@ class SessionViewModelTest {
             repository.loseReadAfterApply = true
             val provider = FakeTutorProvider(mutableListOf(opening))
             val viewModel = viewModel(provider)
-            viewModel.start()
+            viewModel.start(options)
             advanceUntilIdle()
             assertEquals(SessionUiState.OpenFailed, viewModel.uiState.value)
 
@@ -419,5 +494,91 @@ class SessionViewModelTest {
 
             val pending = assertIs<SessionUiState.Content>(viewModel.uiState.value)
             assertEquals(1, pending.messages.count { it.text == "my answer" })
+        }
+
+    @Test
+    fun leavingWhileCreateSessionIsInFlight_marksTheCreatedRowLeft() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            repository.createGate = gate
+            val provider = FakeTutorProvider(mutableListOf(opening))
+            val viewModel = viewModel(provider)
+
+            viewModel.start(options)
+            advanceUntilIdle()
+            viewModel.onCleared()
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf(1L), repository.leftSessionIds)
+            assertEquals(0, provider.requests.size)
+        }
+
+    @Test
+    fun refreshSuggestions_forwardsLanguageAndRecentTopics_andDropsStaleResponses() =
+        runTest(dispatcher) {
+            language = TutorLanguage.TURKISH
+            val repo1 =
+                FakeSessionRepository(
+                    options,
+                    practiceData = PracticeData(recentTopics = listOf("Wetter")),
+                )
+            val repo2 =
+                FakeSessionRepository(
+                    options,
+                    practiceData = PracticeData(recentTopics = listOf("Wetter")),
+                )
+            val all = listOf("1", "2", "3", "4").map { grade(it, it != "4") }
+            val slowGate = CompletableDeferred<Unit>()
+            val provider =
+                FakeTutorProvider(
+                    mutableListOf(opening, reply(grades = all), opening, reply(grades = all)),
+                )
+            provider.queuedSuggestions.add(
+                slowGate to
+                    Result.success(
+                        Suggestions(listOf("Old"), listOf("OldFocus"), TokenUsage(1, 1)),
+                    ),
+            )
+            provider.queuedSuggestions.add(
+                null to
+                    Result.success(
+                        Suggestions(listOf("Fresh"), listOf("FreshFocus"), TokenUsage(2, 2)),
+                    ),
+            )
+            val scope = CoroutineScope(dispatcher)
+            val refresher =
+                RefreshSuggestionsUseCase(repo2, suggestionRepository, provider, scope)
+            val clock = FakePracticeClock()
+            val first =
+                SessionViewModel(
+                    StartSessionUseCase(repo1, { language }, clock),
+                    PlayTurnUseCase(repo1, provider, TurnPolicy(), clock),
+                    GetSessionSnapshotUseCase(repo1),
+                    LeaveSessionUseCase(repo1, clock, scope),
+                    refresher,
+                )
+            val second =
+                SessionViewModel(
+                    StartSessionUseCase(repo2, { language }, clock),
+                    PlayTurnUseCase(repo2, provider, TurnPolicy(), clock),
+                    GetSessionSnapshotUseCase(repo2),
+                    LeaveSessionUseCase(repo2, clock, scope),
+                    refresher,
+                )
+
+            opened(first)
+            first.onSend("answers")
+            advanceUntilIdle()
+            opened(second)
+            second.onSend("answers")
+            advanceUntilIdle()
+            slowGate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf("Fresh"), suggestionRepository.stored?.topics)
+            assertEquals(listOf("FreshFocus"), suggestionRepository.stored?.focuses)
+            assertEquals(TutorLanguage.TURKISH, provider.suggestionRequests.last().tutorLanguage)
+            assertEquals(listOf("Wetter"), provider.suggestionRequests.last().recentTopics)
         }
 }

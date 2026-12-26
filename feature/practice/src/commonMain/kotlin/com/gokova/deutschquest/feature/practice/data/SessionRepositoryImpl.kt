@@ -5,6 +5,7 @@ import androidx.room3.useReaderConnection
 import androidx.room3.withWriteTransaction
 import com.gokova.deutschquest.core.ai.domain.PracticeData
 import com.gokova.deutschquest.core.ai.domain.SessionOptions
+import com.gokova.deutschquest.core.ai.domain.TokenUsage
 import com.gokova.deutschquest.core.ai.domain.TutorReply
 import com.gokova.deutschquest.core.ai.domain.TutorTurnRole
 import com.gokova.deutschquest.core.database.AppDatabase
@@ -15,6 +16,7 @@ import com.gokova.deutschquest.core.database.entity.SessionEntity
 import com.gokova.deutschquest.core.database.entity.WordCandidateEntity
 import com.gokova.deutschquest.core.model.ExerciseType
 import com.gokova.deutschquest.core.model.TutorLanguage
+import com.gokova.deutschquest.feature.practice.domain.model.CreatedSession
 import com.gokova.deutschquest.feature.practice.domain.model.SessionSnapshot
 import com.gokova.deutschquest.feature.practice.domain.model.SessionStatus
 import com.gokova.deutschquest.feature.practice.domain.model.TurnChanges
@@ -37,34 +39,63 @@ class SessionRepositoryImpl(
         tutorLanguage: TutorLanguage,
         openKind: String,
         now: Long,
-    ): Long =
-        sessionDao.insert(
-            SessionEntity(
-                exerciseType = exerciseType.code,
-                status = SessionStatus.ACTIVE.toColumn(),
-                levels = options.levels.toColumn(),
-                itemCount = options.itemCount,
-                mode = options.mode.toColumn(),
-                focus = null,
-                topicChoice = null,
-                harder = false,
-                tutorLanguage = tutorLanguage.code,
-                topic = "",
-                targetWords = "",
-                pinnedText = "",
-                openKind = openKind,
-                openedAt = now,
-                startedAt = now,
-                firstQuestionAt = null,
-                finishedAt = null,
-                leftCount = 0,
-                resumedCount = 0,
-                inputTokens = 0,
-                outputTokens = 0,
-                activeSeconds = 0,
-                lastActionAt = now,
-            ),
+    ): CreatedSession =
+        appDatabase.withWriteTransaction {
+            val left = sessionDao.leaveAllActive(now)
+            CreatedSession(
+                id =
+                    sessionDao.insert(
+                        newSession(exerciseType, options, tutorLanguage, openKind, now),
+                    ),
+                leftAnother = left > 0,
+            )
+        }
+
+    private fun newSession(
+        exerciseType: ExerciseType,
+        options: SessionOptions,
+        tutorLanguage: TutorLanguage,
+        openKind: String,
+        now: Long,
+    ): SessionEntity =
+        SessionEntity(
+        exerciseType = exerciseType.code,
+        status = SessionStatus.ACTIVE.toColumn(),
+        levels = options.levels.toColumn(),
+        itemCount = options.itemCount,
+        mode = options.mode.toColumn(),
+        focus = options.focus,
+        topicChoice = options.topic,
+        harder = options.harder,
+        tutorLanguage = tutorLanguage.code,
+        topic = "",
+        targetWords = "",
+        pinnedText = "",
+        openKind = openKind,
+        openedAt = now,
+        startedAt = now,
+        firstQuestionAt = null,
+        finishedAt = null,
+        leftCount = 0,
+        resumedCount = 0,
+        inputTokens = 0,
+        outputTokens = 0,
+        activeSeconds = 0,
+        lastActionAt = now,
         )
+
+    override suspend fun leaveSession(
+        sessionId: Long,
+        now: Long,
+    ) = sessionDao.leave(sessionId, now)
+
+    override suspend fun latestOptions(exerciseType: ExerciseType): SessionOptions? =
+        sessionDao.latest(exerciseType.code)?.toOptions()
+
+    override suspend fun addTokens(
+        sessionId: Long,
+        usage: TokenUsage,
+    ) = sessionDao.addTokens(sessionId, usage.inputTokens, usage.outputTokens)
 
     override suspend fun getSnapshot(sessionId: Long): SessionSnapshot? =
         appDatabase.useReaderConnection { transactor ->

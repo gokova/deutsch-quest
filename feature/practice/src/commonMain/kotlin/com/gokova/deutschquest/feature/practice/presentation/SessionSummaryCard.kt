@@ -21,10 +21,14 @@ import org.jetbrains.compose.resources.stringResource
 
 internal const val SESSION_SUMMARY_CARD_TAG = "session_summary_card"
 
-/** The score, per-level split and mistake-category counts (AD-6); composer hides below it. */
+/**
+ * The score, per-level split, mistake-category counts (AD-6) and keep-practising chips; the
+ * composer hides below it.
+ */
 @Composable
 internal fun SessionSummaryCard(
     summary: SessionSummaryUi,
+    keepPractising: KeepPractisingActions,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.extendedColors
@@ -64,6 +68,7 @@ internal fun SessionSummaryCard(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            KeepPractisingChips(keepPractising)
         }
     }
 }
