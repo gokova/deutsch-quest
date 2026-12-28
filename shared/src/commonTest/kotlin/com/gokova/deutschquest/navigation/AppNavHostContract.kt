@@ -1,5 +1,17 @@
 package com.gokova.deutschquest.navigation
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
+import com.gokova.deutschquest.core.ai.domain.ReplyGrade
+import com.gokova.deutschquest.core.ai.domain.Suggestions
+import kotlin.test.assertEquals
+import androidx.compose.ui.test.performScrollTo
+import com.gokova.deutschquest.feature.practice.domain.TutorLanguageSource
+import com.gokova.deutschquest.feature.practice.domain.repository.SuggestionRepository
+import com.gokova.deutschquest.core.model.TutorLanguage
+import com.gokova.deutschquest.navigation.fake.FakeSuggestionRepository
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -9,6 +21,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,7 +29,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.gokova.deutschquest.core.ai.domain.PracticeMode
 import com.gokova.deutschquest.core.ai.domain.ReplyItem
+import com.gokova.deutschquest.core.ai.domain.SessionOptions
 import com.gokova.deutschquest.core.ai.domain.TokenUsage
 import com.gokova.deutschquest.core.ai.domain.TutorProvider
 import com.gokova.deutschquest.core.ai.domain.TutorReply
@@ -49,8 +64,9 @@ internal const val SAVE_KEY = "Save key"
 internal const val KEY_SKIP = "Skip"
 internal const val PRACTICE = "Practice"
 internal const val LUECKENTEXT = "Lückentext"
+private const val SETUP_START = "Start"
 private const val OPEN_FAILED = "Could not open the exercise."
-private const val TYPED_KEY = "abc123-first-key-1111"
+internal const val TYPED_KEY = "abc123-first-key-1111"
 internal const val ONBOARDING_LANGUAGES_TITLE = "Languages"
 internal const val ONBOARDING_NEXT = "Next"
 internal const val ONBOARDING_DONE_TITLE = "All set"
@@ -356,7 +372,7 @@ abstract class AppNavHostContract {
             saveKey(TYPED_KEY)
 
             waitForOne(hasText(PRACTICE))
-            onNodeWithText(LUECKENTEXT).performClick()
+            startSession()
 
             waitForOne(hasText(OPEN_FAILED))
         }
@@ -405,7 +421,7 @@ abstract class AppNavHostContract {
             showApp(FakeApiKeyStore(TYPED_KEY), onboardingDone = true)
             waitForOne(hasText(PRACTICE))
 
-            onNodeWithText(LUECKENTEXT).performClick()
+            startSession()
 
             waitForOne(hasText(OPEN_FAILED))
         }
@@ -439,7 +455,7 @@ abstract class AppNavHostContract {
             )
             waitForOne(hasText(PRACTICE))
 
-            onNodeWithText(LUECKENTEXT).performClick()
+            startSession()
 
             waitForOne(hasContentDescription("Starting your exercise…"))
             openingGate.complete(Unit)
@@ -451,6 +467,207 @@ abstract class AppNavHostContract {
             runOnIdle { navController?.popBackStack() }
             waitForOne(hasText(PRACTICE))
         }
+
+    /** Tile, then Start on the setup sheet. */
+    protected fun ComposeUiTest.startSession() {
+        onNodeWithText(LUECKENTEXT).performClick()
+        waitForOne(hasText(SETUP_START))
+        onNodeWithText(SETUP_START).performScrollTo().performClick()
+    }
+
+    @Test
+    fun backFromASession_marksItLeft_andReturnsToPractice() =
+        runComposeUiTest {
+            val sessions = FakeSessionRepository(returnNullSnapshot = false)
+            showApp(
+                store = FakeApiKeyStore(TYPED_KEY),
+                onboardingDone = true,
+                sessionRepository = sessions,
+            )
+            waitForOne(hasText(PRACTICE))
+            startSession()
+            waitForOne(hasText(OPEN_FAILED))
+
+            onNodeWithContentDescription(SETTINGS_BACK_DESCRIPTION).performClick()
+
+            waitForOne(hasText(PRACTICE))
+            waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { sessions.leftSessions == 1 }
+        }
+
+    @Test
+    fun theSheetsChoices_reachTheNewSession() =
+        runComposeUiTest {
+            val sessions = FakeSessionRepository(returnNullSnapshot = true)
+            val suggestions =
+                FakeSuggestionRepository(Suggestions(listOf("Reisen"), listOf("Passiv")))
+            showApp(
+                store = FakeApiKeyStore(TYPED_KEY),
+                onboardingDone = true,
+                sessionRepository = sessions,
+                suggestionRepository = suggestions,
+            )
+            waitForOne(hasText(PRACTICE))
+            onNodeWithText(LUECKENTEXT).performClick()
+            waitForOne(hasText(SETUP_START))
+
+            listOf("B2", "10", "Mixed", "Passiv", "Reisen").forEach {
+                onNodeWithText(it).performScrollTo().performClick()
+            }
+            // The second Custom chip belongs to the Topic row; Tutor picks clears Custom.
+            onAllNodesWithText("Custom")[1].performScrollTo().performClick()
+            onNode(hasSetTextAction()).performScrollTo().performTextInput("Berge")
+            onAllNodesWithText("Tutor picks")[1].performScrollTo().performClick()
+            onNodeWithText("Reisen").performScrollTo().performClick()
+            onNodeWithText(SETUP_START).performScrollTo().performClick()
+
+            waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { sessions.createdOptions.size == 1 }
+            assertEquals(
+                SessionOptions(
+                    levels = listOf(Level.B2),
+                    itemCount = 10,
+                    mode = PracticeMode.MIXED,
+                    focus = "Passiv",
+                    topic = "Reisen",
+                ),
+                sessions.createdOptions.single(),
+            )
+            waitForOne(hasText("B2 · 10 blanks · Mixed"))
+
+            // Reopening after a session loads remembered choices and refreshed chips.
+            onNodeWithContentDescription(SETTINGS_BACK_DESCRIPTION).performClick()
+            waitForOne(hasText(PRACTICE))
+            suggestions.stored = Suggestions(listOf("Sport"), listOf("Konjunktiv"))
+            onNodeWithText(LUECKENTEXT).performClick()
+            waitForOne(hasText(SETUP_START))
+            onNodeWithText("B2").assertIsSelected()
+            onNodeWithText("10").assertIsSelected()
+            onNodeWithText("Mixed").assertIsSelected()
+            onNodeWithText("Sport").assertExists()
+            onNodeWithText("Konjunktiv").assertExists()
+            onNodeWithText("A1").assertIsNotSelected()
+        }
+
+    @Test
+    fun startingOverAnActiveSession_saysItWasSaved() =
+        runComposeUiTest {
+            val sessions = FakeSessionRepository(returnNullSnapshot = true)
+            sessions.leftAnother = true
+            showApp(
+                store = FakeApiKeyStore(TYPED_KEY),
+                onboardingDone = true,
+                sessionRepository = sessions,
+            )
+            waitForOne(hasText(PRACTICE))
+
+            startSession()
+
+            waitForOne(hasText("Lückentext saved to Recent"))
+        }
+
+    @Test
+    fun harderAndRepeat_replaceTheSession_withTheRightOptions() =
+        runComposeUiTest {
+            val sessions = FakeSessionRepository(returnNullSnapshot = false)
+            finishASession(sessions, extraOpenings = 2)
+
+            tapSummaryChip("Harder")
+            waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { sessions.createdOptions.size == 2 }
+            assertEquals(true, sessions.createdOptions.last().harder)
+            assertEquals(sessions.createdOptions.first().levels, sessions.createdOptions[1].levels)
+
+            answerAll()
+            tapSummaryChip("Repeat")
+            waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { sessions.createdOptions.size == 3 }
+            assertEquals(sessions.createdOptions[1], sessions.createdOptions[2])
+
+            onNodeWithContentDescription(SETTINGS_BACK_DESCRIPTION).performClick()
+            waitForOne(hasText(PRACTICE))
+        }
+
+    @Test
+    fun newTopic_returnsToPractice_withTheSheetOnTheTopicRow() =
+        runComposeUiTest {
+            var navController: NavHostController? = null
+            finishASession(
+                FakeSessionRepository(returnNullSnapshot = false),
+                suggestionRepository = FakeSuggestionRepository(Suggestions(listOf("Reisen"), emptyList())),
+                onNavController = { navController = it },
+            )
+
+            tapSummaryChip("New topic")
+
+            waitForOne(hasText(SETUP_START))
+            onNodeWithText("Reisen").assertIsDisplayed()
+            runOnIdle {
+                val saved = navController?.currentBackStackEntry?.savedStateHandle
+                assertEquals("TOPIC", saved?.get<String>("luckentextSetup"))
+            }
+        }
+
+    @Test
+    fun otherExercise_returnsToPractice_withoutTheSheet() =
+        runComposeUiTest {
+            finishASession(FakeSessionRepository(returnNullSnapshot = false))
+
+            tapSummaryChip("Other exercise")
+
+            waitForOne(hasText(PRACTICE))
+            onNodeWithText(SETUP_START).assertDoesNotExist()
+        }
+
+    /** Plays one whole session; each extra opening serves one later restart. */
+    protected fun ComposeUiTest.finishASession(
+        sessions: FakeSessionRepository,
+        extraOpenings: Int = 0,
+        suggestionRepository: SuggestionRepository = FakeSuggestionRepository(),
+        onNavController: (NavHostController) -> Unit = {},
+    ) {
+        val opening =
+            TutorReply(
+                text = "Fill in.",
+                pinned = "Hallo (1)___",
+                topic = "T",
+                targetWords = emptyList(),
+                items = (1..8).map { ReplyItem(it.toString(), Level.A1) },
+                grades = emptyList(),
+                words = emptyList(),
+                usage = TokenUsage(1, 1),
+            )
+        val graded =
+            opening.copy(
+                text = "Done.",
+                pinned = "",
+                items = emptyList(),
+                grades =
+                    (1..8).map { ReplyGrade(it.toString(), true, null, "a", "a", "why", null) },
+            )
+        // The nav fake keeps no grades, so every restart is served an opening and a grading.
+        val replies = List(extraOpenings + 1) { listOf(opening, graded) }.flatten()
+        showApp(
+            store = FakeApiKeyStore(TYPED_KEY),
+            onboardingDone = true,
+            sessionRepository = sessions,
+            suggestionRepository = suggestionRepository,
+            tutorProvider =
+                FakeTutorProvider(replies.map { Result.success(it) }.toMutableList()),
+            onNavController = onNavController,
+        )
+        waitForOne(hasText(PRACTICE))
+        startSession()
+        answerAll()
+    }
+
+    private fun ComposeUiTest.answerAll() {
+        waitForOne(hasText("Fill in."))
+        onNode(hasSetTextAction()).performTextInput("1: a")
+        onNodeWithContentDescription("Send").performClick()
+        waitForOne(hasText("Done."))
+    }
+
+    protected fun ComposeUiTest.tapSummaryChip(label: String) {
+        onNodeWithTag("session_message_list").performScrollToNode(hasText(label))
+        onNodeWithText(label).performClick()
+    }
 
     protected fun ComposeUiTest.waitForOne(matcher: SemanticsMatcher) =
         waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) {
@@ -467,6 +684,7 @@ abstract class AppNavHostContract {
         onboardingDone: Boolean,
         settingsRepository: SettingsRepository = FakeSettingsRepository(onboardingDone),
         sessionRepository: SessionRepository = FakeSessionRepository(returnNullSnapshot = true),
+        suggestionRepository: SuggestionRepository = FakeSuggestionRepository(),
         tutorProvider: TutorProvider = FakeTutorProvider(),
         onNavController: (NavHostController) -> Unit = {},
     ) {
@@ -486,6 +704,8 @@ abstract class AppNavHostContract {
                     module {
                         single<SessionRepository> { sessionRepository }
                         single<TutorProvider> { tutorProvider }
+                        single<SuggestionRepository> { suggestionRepository }
+                        single<TutorLanguageSource> { TutorLanguageSource { TutorLanguage.ENGLISH } }
                     },
                 )
             }

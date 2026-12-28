@@ -21,6 +21,7 @@ internal const val SESSION_TYPING_TAG = "session_typing"
 @Composable
 internal fun ChatList(
     state: SessionUiState.Content,
+    keepPractising: KeepPractisingActions,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -50,6 +51,8 @@ internal fun ChatList(
                 )
             }
         }
-        state.summary?.let { summary -> item(key = "summary") { SessionSummaryCard(summary) } }
+        state.summary?.let { summary ->
+            item(key = "summary") { SessionSummaryCard(summary, keepPractising) }
+        }
     }
 }

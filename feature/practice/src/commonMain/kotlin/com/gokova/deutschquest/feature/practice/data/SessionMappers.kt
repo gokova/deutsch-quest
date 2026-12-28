@@ -52,12 +52,7 @@ internal fun toSessionSnapshot(
         id = session.id,
         exerciseType = ExerciseType.fromCode(session.exerciseType) ?: ExerciseType.LUECKENTEXT,
         status = session.status.toSessionStatus(),
-        options =
-            SessionOptions(
-                levels = session.levels.toLevels(),
-                itemCount = session.itemCount,
-                mode = session.mode.toPracticeMode(),
-            ),
+        options = session.toOptions(),
         tutorLanguage = TutorLanguage.fromCode(session.tutorLanguage) ?: TutorLanguage.ENGLISH,
         pinnedText = session.pinnedText,
         messages =

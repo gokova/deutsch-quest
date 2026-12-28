@@ -10,11 +10,13 @@ import com.gokova.deutschquest.core.database.dao.ExerciseItemDao
 import com.gokova.deutschquest.core.database.dao.GradedAnswerDao
 import com.gokova.deutschquest.core.database.dao.MessageDao
 import com.gokova.deutschquest.core.database.dao.SessionDao
+import com.gokova.deutschquest.core.database.dao.SuggestionCacheDao
 import com.gokova.deutschquest.core.database.dao.WordCandidateDao
 import com.gokova.deutschquest.core.database.entity.ExerciseItemEntity
 import com.gokova.deutschquest.core.database.entity.GradedAnswerEntity
 import com.gokova.deutschquest.core.database.entity.MessageEntity
 import com.gokova.deutschquest.core.database.entity.SessionEntity
+import com.gokova.deutschquest.core.database.entity.SuggestionCacheEntity
 import com.gokova.deutschquest.core.database.entity.WordCandidateEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -30,8 +32,9 @@ import kotlinx.coroutines.IO
         ExerciseItemEntity::class,
         GradedAnswerEntity::class,
         WordCandidateEntity::class,
+        SuggestionCacheEntity::class,
     ],
-    version = 1,
+    version = 2,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -44,6 +47,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gradedAnswerDao(): GradedAnswerDao
 
     abstract fun wordCandidateDao(): WordCandidateDao
+
+    abstract fun suggestionCacheDao(): SuggestionCacheDao
 }
 
 // The Room compiler generates the actual implementations.

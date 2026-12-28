@@ -1,5 +1,7 @@
 package com.gokova.deutschquest.navigation.fake
 
+import com.gokova.deutschquest.core.ai.domain.TokenUsage
+import com.gokova.deutschquest.feature.practice.domain.model.CreatedSession
 import com.gokova.deutschquest.core.ai.domain.PracticeData
 import com.gokova.deutschquest.core.ai.domain.SessionOptions
 import com.gokova.deutschquest.core.ai.domain.TutorReply
@@ -22,13 +24,19 @@ class FakeSessionRepository(
 ) : SessionRepository {
     private var snapshot: SessionSnapshot? = null
 
+    val createdOptions = mutableListOf<SessionOptions>()
+    var latest: SessionOptions? = null
+    var leftAnother = false
+
     override suspend fun createSession(
         exerciseType: ExerciseType,
         options: SessionOptions,
         tutorLanguage: TutorLanguage,
         openKind: String,
         now: Long,
-    ): Long {
+    ): CreatedSession {
+        createdOptions.add(options)
+        latest = options
         if (!returnNullSnapshot) {
             snapshot =
                 SessionSnapshot(
@@ -43,8 +51,25 @@ class FakeSessionRepository(
                     grades = emptyList(),
                 )
         }
-        return 1L
+        return CreatedSession(1L, leftAnother)
     }
+
+    var leftSessions = 0
+        private set
+
+    override suspend fun leaveSession(
+        sessionId: Long,
+        now: Long,
+    ) {
+        leftSessions++
+    }
+
+    override suspend fun latestOptions(exerciseType: ExerciseType): SessionOptions? = latest
+
+    override suspend fun addTokens(
+        sessionId: Long,
+        usage: TokenUsage,
+    ) = Unit
 
     override suspend fun getSnapshot(sessionId: Long): SessionSnapshot? =
         if (returnNullSnapshot) null else snapshot
@@ -70,6 +95,7 @@ class FakeSessionRepository(
             snapshot?.let {
                 it.copy(
                     pinnedText = reply.pinned.ifBlank { it.pinnedText },
+                    status = if (changes.finished) SessionStatus.FINISHED else it.status,
                     messages = it.messages + SessionMessage(TutorTurnRole.TUTOR, reply.text),
                     items =
                         it.items + changes.newItems.map { item -> LedgerItem(item.id, item.level) },

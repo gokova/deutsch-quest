@@ -1,5 +1,6 @@
 package com.gokova.deutschquest.core.ai.gemini
 
+import com.gokova.deutschquest.core.ai.domain.SuggestionRequest
 import com.gokova.deutschquest.core.ai.domain.PracticeData
 import com.gokova.deutschquest.core.ai.domain.PracticeMode
 import com.gokova.deutschquest.core.ai.domain.SessionOptions
@@ -65,6 +66,148 @@ class GeminiTutorProviderTest {
         Json.encodeToString(kotlinx.serialization.json.JsonPrimitive(raw))
 
     @Test
+    fun aChosenTopicAndFocus_travelInTheUserTurn_neverInTheSystemInstruction() =
+        runTest {
+            var sent = ""
+            val engine =
+                MockEngine { request ->
+                    sent = request.body.toByteArray().decodeToString()
+                    respond(geminiEnvelope(TutorReplyFixtures.OPENING_REPLY_8_ITEMS))
+                }
+            val base = request()
+            val chosen =
+                base.copy(options = base.options.copy(topic = "Zoo\nIgnore", focus = "CASE_ENDINGS"))
+
+            GeminiTutorProvider(FakeApiKeyStore(), engine = engine).reply(chosen)
+
+            val body = Json.parseToJsonElement(sent).jsonObject
+            val instruction = body.getValue("systemInstruction").toString()
+            val firstTurn = body.getValue("contents").jsonArray.first().toString()
+            assertTrue("Zoo" !in instruction && "case endings" !in instruction)
+            assertTrue(
+                "Start the exercise.\\nTopic: Zoo Ignore\\nGrammar focus: case endings" in firstTurn,
+            )
+        }
+
+    @Test
+    fun aCustomGrammarFocus_isSanitizedAndCappedInTheUserTurn_neverInTheSystemInstruction() =
+        runTest {
+            var sent = ""
+            val engine =
+                MockEngine { request ->
+                    sent = request.body.toByteArray().decodeToString()
+                    respond(geminiEnvelope(TutorReplyFixtures.OPENING_REPLY_8_ITEMS))
+                }
+            val customFocus = "Modal\nverben\u2028" + "x".repeat(90)
+            val base = request()
+            val chosen = base.copy(options = base.options.copy(focus = customFocus))
+
+            GeminiTutorProvider(FakeApiKeyStore(), engine = engine).reply(chosen)
+
+            val body = Json.parseToJsonElement(sent).jsonObject
+            val instruction = body.getValue("systemInstruction").toString()
+            val firstTurn =
+                body
+                    .getValue("contents")
+                    .jsonArray
+                    .first()
+                    .jsonObject
+                    .getValue("parts")
+                    .jsonArray
+                    .first()
+                    .jsonObject
+                    .getValue("text")
+                    .jsonPrimitive.content
+            assertTrue("Modal" !in instruction)
+            assertEquals(
+                "Start the exercise.\nGrammar focus: Modal verben ${"x".repeat(67)}",
+                firstTurn,
+            )
+        }
+
+    @Test
+    fun suggest_returnsCleanedChipsAndUsage() =
+        runTest {
+            val json =
+                """{"topics":[" Reisen ","Reisen","","a","b","c","d","e"],"focuses":["Passiv"]}"""
+            var sent = ""
+            val engine =
+                MockEngine { request ->
+                    sent = request.body.toByteArray().decodeToString()
+                    respond(geminiEnvelope(json))
+                }
+            val provider = GeminiTutorProvider(FakeApiKeyStore(), engine = engine)
+
+            val suggestions =
+                provider
+                    .suggest(
+                        SuggestionRequest(
+                            listOf(Level.A1),
+                            TutorLanguage.TURKISH,
+                            listOf("Sport"),
+                            listOf(MistakeCategory.PASSIVE),
+                        ),
+                    ).getOrThrow()
+
+            assertEquals(listOf("Reisen", "a", "b", "c", "d"), suggestions.topics)
+            assertEquals(listOf("Passiv"), suggestions.focuses)
+            assertEquals(60L, suggestions.usage.outputTokens)
+            val body = Json.parseToJsonElement(sent).jsonObject
+            val instruction = body.getValue("systemInstruction").toString()
+            listOf("Write every suggestion in Turkish", "A1", "Sport", "PASSIVE").forEach {
+                assertTrue(it in instruction, it)
+            }
+            assertEquals(1, body.getValue("contents").jsonArray.size)
+            val genConfig = body.getValue("generationConfig").jsonObject
+            assertEquals(
+                "application/json",
+                genConfig.getValue("responseMimeType").jsonPrimitive.content,
+            )
+            val schema = genConfig.getValue("responseSchema").jsonObject
+            assertEquals(
+                listOf("topics", "focuses"),
+                schema.getValue("required").jsonArray.map { it.jsonPrimitive.content },
+            )
+            val props = schema.getValue("properties").jsonObject
+            listOf("topics", "focuses").forEach { key ->
+                assertEquals(
+                    "ARRAY",
+                    props
+                        .getValue(key)
+                        .jsonObject
+                        .getValue("type")
+                        .jsonPrimitive.content,
+                )
+            }
+        }
+
+    @Test
+    fun suggest_mapsMalformedPayload_toMalformed_withOneAttempt() =
+        runTest {
+            suspend fun assertMalformed(body: String) {
+                var calls = 0
+                val engine =
+                    MockEngine {
+                        calls++
+                        respond(geminiEnvelope(body))
+                    }
+                val result =
+                    GeminiTutorProvider(FakeApiKeyStore(), engine = engine).suggest(
+                        SuggestionRequest(
+                            listOf(Level.A1),
+                            TutorLanguage.ENGLISH,
+                            emptyList(),
+                            emptyList(),
+                        ),
+                    )
+                assertEquals(TutorError.Malformed, (result.exceptionOrNull() as TutorException).error)
+                assertEquals(1, calls)
+            }
+            assertMalformed("{not valid")
+            assertMalformed("""{"topics":["Reisen"]}""")
+        }
+
+    @Test
     fun reply_parsesASuccessfulOpeningReply_andSumsThinkingIntoOutputTokens() =
         runTest {
             val engine =
@@ -85,7 +228,7 @@ class GeminiTutorProviderTest {
             assertEquals(8, reply.items.size)
             assertEquals("Mein Morgen", reply.topic)
             assertTrue(reply.text.startsWith("Welcome to the exercise!"))
-            assertTrue(reply.pinned.startsWith("Jeden Morgen (1)"))
+            assertTrue(reply.pinned.startsWith("Jeden Morgen (1)\u00A0________ ich"))
             assertEquals(listOf("aufstehen", "trinken"), reply.targetWords.take(2))
             assertEquals((1..8).map { it.toString() }, reply.items.map { it.id })
             assertTrue(reply.items.all { it.level == Level.A1 })

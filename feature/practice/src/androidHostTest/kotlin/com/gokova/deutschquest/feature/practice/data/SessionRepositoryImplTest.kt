@@ -1,5 +1,7 @@
 package com.gokova.deutschquest.feature.practice.data
 
+import com.gokova.deutschquest.core.ai.domain.Suggestions
+import com.gokova.deutschquest.feature.practice.domain.model.SessionStatus
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import com.gokova.deutschquest.core.ai.domain.PracticeMode
@@ -83,7 +85,7 @@ class SessionRepositoryImplTest {
                     TutorLanguage.ENGLISH,
                     "cold",
                     now = 0L,
-                )
+                ).id
 
             val opening = reply(items = listOf(ReplyItem("1", Level.A1)))
             val saved =
@@ -112,7 +114,7 @@ class SessionRepositoryImplTest {
                     TutorLanguage.ENGLISH,
                     "cold",
                     now = 0L,
-                )
+                ).id
             val opening = reply(items = listOf(ReplyItem("1", Level.A1)))
             repository.applyTutorTurn(
                 sessionId,
@@ -181,7 +183,7 @@ class SessionRepositoryImplTest {
                     TutorLanguage.ENGLISH,
                     "cold",
                     now = 10L,
-                )
+                ).id
             val items = listOf(ReplyItem("1", Level.B1), ReplyItem("2", Level.A2))
             val opening =
                 reply(items = items, targetWords = listOf("der Tisch, -e", "gehen"))
@@ -254,7 +256,7 @@ class SessionRepositoryImplTest {
                         TutorLanguage.ENGLISH,
                         "cold",
                         now = openedAt,
-                    )
+                    ).id
                 val turn =
                     reply(
                         items = listOf(ReplyItem("1", Level.A1)),
@@ -309,7 +311,7 @@ class SessionRepositoryImplTest {
                     TutorLanguage.ENGLISH,
                     "cold",
                     now = 100L,
-                )
+                ).id
             val items = (1..8).map { ReplyItem(it.toString(), Level.A1) }
             val targetWords =
                 listOf(
@@ -341,4 +343,102 @@ class SessionRepositoryImplTest {
             assertEquals(targetWords.joinToString("\n"), session.targetWords)
             assertEquals(8, snapshot.items.size)
         }
+    @Test
+    fun aNewSession_leavesTheActiveOne_andKeepsTheChoices() =
+        runTest {
+            val database = newDatabase()
+            val repository = SessionRepositoryImpl(database)
+            val chosen = options.copy(focus = "CASE_ENDINGS", topic = "Reisen", harder = true)
+
+            val first = create(repository, options, now = 0L)
+            val second = create(repository, chosen, now = 1L)
+
+            assertEquals(false, first.leftAnother)
+            assertEquals(true, second.leftAnother)
+            assertEquals(SessionStatus.LEFT, repository.getSnapshot(first.id)?.status)
+            assertEquals(chosen, repository.latestOptions(ExerciseType.LUECKENTEXT))
+
+            repository.leaveSession(second.id, now = 2L)
+            repository.addTokens(second.id, TokenUsage(3, 4))
+
+            val row = requireNotNull(database.sessionDao().get(second.id))
+            assertEquals("LEFT", row.status)
+            assertEquals(1, row.leftCount)
+            assertEquals(3L, row.inputTokens)
+            assertEquals(4L, row.outputTokens)
+        }
+
+    @Test
+    fun aFinishedSession_staysFinished_afterLeavingAndANewStart() =
+        runTest {
+            val database = newDatabase()
+            val repository = SessionRepositoryImpl(database)
+            val first = create(repository, options, now = 0L)
+            val items = listOf(ReplyItem("1", Level.A1))
+            repository.applyTutorTurn(
+                first.id,
+                reply(items = items, targetWords = emptyList()),
+                TurnChanges(items, emptyList(), finished = true),
+                now = 1L,
+            )
+
+            repository.leaveSession(first.id, now = 2L)
+            val second = create(repository, options, now = 3L)
+
+            val row = requireNotNull(database.sessionDao().get(first.id))
+            assertEquals("FINISHED", row.status)
+            assertEquals(0, row.leftCount)
+            assertEquals(false, second.leftAnother)
+        }
+
+    @Test
+    fun practiceData_coversOnlyTheNewestTenOtherSessions() =
+        runTest {
+            val repository = SessionRepositoryImpl(newDatabase())
+            repeat(12) { index ->
+                val id = create(repository, options, now = index.toLong()).id
+                val opening =
+                    reply(items = listOf(ReplyItem("1", Level.A1)), targetWords = listOf("w$index"))
+                        .copy(topic = "topic $index")
+                repository.applyTutorTurn(
+                    id,
+                    opening,
+                    TurnChanges(opening.items, emptyList(), finished = false),
+                    now = index.toLong(),
+                )
+            }
+
+            val data = repository.recentPracticeData(ExerciseType.LUECKENTEXT, currentSessionId = 0L)
+
+            assertEquals((11 downTo 2).map { "topic $it" }, data.recentTopics)
+            assertEquals((11 downTo 2).map { "w$it" }, data.recentTargetWords)
+        }
+
+    @Test
+    fun suggestions_areCached_andAnEmptyOrBlankListKeepsTheOldChips() =
+        runTest {
+            val repository = SuggestionRepositoryImpl(newDatabase())
+            repository.save(ExerciseType.LUECKENTEXT, Suggestions(listOf("a", "b"), listOf("c")))
+
+            repository.save(ExerciseType.LUECKENTEXT, Suggestions(listOf("d"), emptyList()))
+            repository.save(ExerciseType.LUECKENTEXT, Suggestions(listOf("   "), listOf("\n")))
+
+            assertEquals(
+                Suggestions(listOf("d"), listOf("c")),
+                repository.get(ExerciseType.LUECKENTEXT),
+            )
+        }
+
+    private suspend fun create(
+        repository: SessionRepositoryImpl,
+        options: SessionOptions,
+        now: Long,
+    ) = repository.createSession(
+        ExerciseType.LUECKENTEXT,
+        options,
+        TutorLanguage.ENGLISH,
+        "cold",
+        now,
+    )
+
 }

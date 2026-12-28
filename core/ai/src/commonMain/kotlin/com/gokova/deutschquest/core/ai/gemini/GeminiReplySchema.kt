@@ -36,6 +36,17 @@ private val REQUIRED_FIELDS =
         "text", "pinned", "topic", "targetWords", "items", "grades", "words",
     )
 
+/** The suggestion reply: two string lists. */
+internal fun buildSuggestionResponseSchema(): JsonObject =
+    buildJsonObject {
+        put("type", "OBJECT")
+        putJsonObject("properties") {
+            putJsonObject("topics") { stringArraySchema() }
+            putJsonObject("focuses") { stringArraySchema() }
+        }
+        putStringArray("required", listOf("topics", "focuses"))
+    }
+
 private fun itemSchema(): JsonObject =
     buildJsonObject {
         put("type", "OBJECT")

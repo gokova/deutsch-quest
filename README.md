@@ -2,7 +2,7 @@
 
 A Compose Multiplatform (Android & iOS) application for practicing German through interactive, prompt-driven AI exercises, saved vocabulary, and quick quiz widgets using Bring-Your-Own-Key (BYOK) LLM providers.
 
-> **Status:** Initial project setup. Requirements, feature modules, and architecture details are being refined before full implementation.
+> **Status:** Early development. Lückentext (fill-in-the-blank) practice works end to end with your own Gemini key: onboarding, Settings, a setup sheet and keep-practising actions. Saved words, quizzes, resuming recent sessions and more exercise types are not built yet.
 
 ---
 
@@ -27,11 +27,13 @@ deutsch-quest/
 ├── shared/                             # Shared framework & root UI aggregator (App, NavHost, Koin init)
 ├── core/
 │   ├── ui/                             # KMP library: Night gym theme tokens, fonts, @StandardPreviews
+│   ├── ai/                             # KMP library: tutor provider seam and Gemini client
+│   ├── model/                          # KMP library: shared domain types
 │   ├── security/                       # KMP library: encrypted API key store (Android Keystore, iOS Keychain)
 │   └── database/                       # KMP library: the one Room 3 database, entities and DAOs
 └── feature/
-    ├── onboarding/                     # KMP library: Gemini key screen
-    └── practice/                       # KMP library: Practice screen
+    ├── onboarding/                     # KMP library: onboarding, Gemini key and Settings screens
+    └── practice/                       # KMP library: Practice screen, setup sheet and exercise session
 ```
 
 ---
@@ -59,7 +61,7 @@ Run unit tests, static analysis, and Android debug build locally:
 ./gradlew assembleDebug
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same three checks on Linux and the iOS simulator tests on macOS for every pull request and push.
+CI (`.github/workflows/ci.yml`) runs the same three checks on Linux, and the iOS simulator tests plus an iOS app build on macOS, for every pull request and push.
 
 ---
 
@@ -81,7 +83,7 @@ DeutschQuest is bring-your-own-key (BYOK): every install talks to Google Gemini 
    ```bash
    ./gradlew :androidApp:installDebug
    ```
-5. On first launch, follow onboarding: Next through the languages step, paste your Gemini key (see above) and save it, then Done. The first Lückentext question should appear within a few seconds of tapping the exercise tile.
+5. On first launch, follow onboarding: Next through the languages step, paste your Gemini key (see above) and save it, then Done. Tap the Lückentext tile, then Start on the setup sheet; the first question should appear within a few seconds.
 
 ## Build and run on iOS
 

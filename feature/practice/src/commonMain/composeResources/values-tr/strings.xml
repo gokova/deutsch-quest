@@ -43,4 +43,24 @@
     <string name="mistake_word_choice_and_collocations">Kelime seçimi ve eş dizimler</string>
     <string name="mistake_reading_comprehension">Okuduğunu anlama</string>
     <string name="mistake_other">Diğer</string>
+
+    <string name="session_back">Geri</string>
+    <string name="session_setup_summary">%1$s · %2$d boşluk · %3$s</string>
+    <string name="session_saved_to_recent">%1$s, Son kullanılanlar’a kaydedildi</string>
+    <string name="setup_level">Seviye</string>
+    <string name="setup_count">Boşluk sayısı</string>
+    <string name="setup_mode">Mod</string>
+    <string name="setup_mode_standard">Standart</string>
+    <string name="setup_mode_hard">Zor</string>
+    <string name="setup_mode_mixed">Karışık</string>
+    <string name="setup_focus">Odak</string>
+    <string name="setup_topic">Konu</string>
+    <string name="setup_tutor_picks">Öğretmen seçsin</string>
+    <string name="setup_custom">Özel</string>
+    <string name="setup_custom_placeholder">Kendin yaz…</string>
+    <string name="setup_start">Başla</string>
+    <string name="summary_repeat">Tekrarla</string>
+    <string name="summary_harder">Daha zor</string>
+    <string name="summary_new_topic">Yeni konu</string>
+    <string name="summary_other_exercise">Başka alıştırma</string>
 </resources>

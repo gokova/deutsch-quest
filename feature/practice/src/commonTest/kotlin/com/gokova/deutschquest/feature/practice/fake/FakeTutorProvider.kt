@@ -1,5 +1,7 @@
 package com.gokova.deutschquest.feature.practice.fake
 
+import com.gokova.deutschquest.core.ai.domain.SuggestionRequest
+import com.gokova.deutschquest.core.ai.domain.Suggestions
 import com.gokova.deutschquest.core.ai.domain.TutorProvider
 import com.gokova.deutschquest.core.ai.domain.TutorReply
 import com.gokova.deutschquest.core.ai.domain.TutorRequest
@@ -14,6 +16,20 @@ class FakeTutorProvider(private val queued: MutableList<Result<TutorReply>>) : T
 
     /** Runs while a call is in progress, to look at what had happened before it. */
     var onReply: () -> Unit = {}
+
+    var suggestions: Result<Suggestions> = Result.success(Suggestions(emptyList(), emptyList()))
+    val queuedSuggestions = mutableListOf<Pair<CompletableDeferred<Unit>?, Result<Suggestions>>>()
+    val suggestionRequests = mutableListOf<SuggestionRequest>()
+
+    override suspend fun suggest(request: SuggestionRequest): Result<Suggestions> {
+        suggestionRequests.add(request)
+        if (queuedSuggestions.isNotEmpty()) {
+            val (wait, result) = queuedSuggestions.removeAt(0)
+            wait?.await()
+            return result
+        }
+        return suggestions
+    }
 
     override suspend fun reply(request: TutorRequest): Result<TutorReply> {
         requests.add(request)

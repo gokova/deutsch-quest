@@ -2,15 +2,24 @@ package com.gokova.deutschquest.navigation
 
 import androidx.activity.ComponentDialog
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.gokova.deutschquest.core.ai.domain.Suggestions
 import com.gokova.deutschquest.navigation.fake.FakeApiKeyStore
+import com.gokova.deutschquest.navigation.fake.FakeSessionRepository
+import com.gokova.deutschquest.navigation.fake.FakeSuggestionRepository
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
 // The shared contract exercises button-driven navigation only; the real outside-tap/back-press
@@ -74,6 +83,47 @@ class AndroidAppNavHostTest : AppNavHostContract() {
             waitForOne(hasText(SAVE_KEY))
             onNodeWithText(BYOK_TITLE).assertDoesNotExist()
             onNodeWithText(ONBOARDING_DONE_TITLE).assertDoesNotExist()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun dismissingTheSetupSheet_closesIt_andResetsEditsOnReopen() =
+        runComposeUiTest {
+            showApp(FakeApiKeyStore(TYPED_KEY), onboardingDone = true)
+            waitForOne(hasText(PRACTICE))
+
+            onNodeWithText(LUECKENTEXT).performClick()
+            waitForOne(hasText("Start"))
+            onNodeWithText("B2").performScrollTo().performClick()
+            onNodeWithText("B2").assertIsSelected()
+
+            dismissLatestDialog()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodes(hasText("Start")).fetchSemanticsNodes().isEmpty()
+            }
+
+            onNodeWithText(LUECKENTEXT).performClick()
+            waitForOne(hasText("Start"))
+            onNodeWithText("A1").assertIsSelected()
+            onNodeWithText("B2").assertIsNotSelected()
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Config(qualifiers = "w360dp-h360dp")
+    @Test
+    fun newTopicOnShortScreen_scrollsSetupSheetToTopicRow() =
+        runComposeUiTest {
+            finishASession(
+                FakeSessionRepository(returnNullSnapshot = false),
+                suggestionRepository =
+                    FakeSuggestionRepository(Suggestions(listOf("Reisen"), emptyList())),
+            )
+
+            tapSummaryChip("New topic")
+
+            waitForOne(hasText("Reisen"))
+            onNodeWithText("Reisen").assertIsDisplayed()
+            onNodeWithText("Level").assertIsNotDisplayed()
         }
 
     private fun dismissLatestDialog() {

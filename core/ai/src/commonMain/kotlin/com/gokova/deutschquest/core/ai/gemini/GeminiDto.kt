@@ -120,6 +120,12 @@ internal data class TutorReplyDto(
 )
 
 @Serializable
+internal data class SuggestionsDto(
+    val topics: List<String>,
+    val focuses: List<String>,
+)
+
+@Serializable
 internal data class ReplyItemDto(
     val id: String,
     val level: String,

@@ -4,6 +4,7 @@ import com.gokova.deutschquest.core.database.entity.ExerciseItemEntity
 import com.gokova.deutschquest.core.database.entity.GradedAnswerEntity
 import com.gokova.deutschquest.core.database.entity.MessageEntity
 import com.gokova.deutschquest.core.database.entity.SessionEntity
+import com.gokova.deutschquest.core.database.entity.SuggestionCacheEntity
 import com.gokova.deutschquest.core.database.entity.WordCandidateEntity
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
@@ -194,6 +195,38 @@ abstract class DatabaseRoundTripContract {
             assertEquals(false, blankId in recentTwo.map { it.id })
             assertEquals(false, whitespaceId in recentTwo.map { it.id })
             assertEquals(false, otherExerciseId in recentTwo.map { it.id })
+        }
+
+    @Test
+    fun suggestionCache_isInsertedThenReplaced() =
+        runTest {
+            val dao = database.suggestionCacheDao()
+            dao.upsert(SuggestionCacheEntity("LUECKENTEXT", "a\nb", "c"))
+            val replaced = SuggestionCacheEntity("LUECKENTEXT", "d", "")
+
+            dao.upsert(replaced)
+
+            assertEquals(replaced, dao.get("LUECKENTEXT"))
+        }
+
+    @Test
+    fun leavingAndCountingTokens_changeOnlyWhatTheyShould() =
+        runTest {
+            val dao = database.sessionDao()
+            val first = dao.insert(session())
+            val second = dao.insert(session().copy(openedAt = 2_000L))
+
+            dao.leave(first, now = 3_000L)
+            assertEquals(1, dao.leaveAllActive(now = 4_000L))
+            dao.addTokens(second, input = 3L, output = 4L)
+
+            assertEquals(second, dao.latest("LUECKENTEXT")?.id)
+            assertEquals(3_000L, dao.get(first)?.lastActionAt)
+            val last = requireNotNull(dao.get(second))
+            assertEquals("LEFT", last.status)
+            assertEquals(1, last.leftCount)
+            assertEquals(3L, last.inputTokens)
+            assertEquals(4L, last.outputTokens)
         }
 
     private fun session() =

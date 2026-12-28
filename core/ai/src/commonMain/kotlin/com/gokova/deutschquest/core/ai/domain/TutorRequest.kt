@@ -13,13 +13,19 @@ data class TutorTurn(
 enum class TutorTurnRole { USER, TUTOR }
 
 /** Difficulty of the item-setting reply's word bank (Lückentext). */
-enum class PracticeMode { STANDARD, HARD }
+enum class PracticeMode { STANDARD, HARD, MIXED }
 
-/** The session's fixed options (set once at session start; story 3 adds a setup sheet). */
+/**
+ * The session's fixed options, chosen in the setup sheet. A null [focus] or [topic] means "tutor
+ * picks". [harder] raises the difficulty inside the same [levels].
+ */
 data class SessionOptions(
     val levels: List<Level>,
     val itemCount: Int,
     val mode: PracticeMode,
+    val focus: String? = null,
+    val topic: String? = null,
+    val harder: Boolean = false,
 ) {
     init {
         require(levels.isNotEmpty()) { "levels must not be empty" }

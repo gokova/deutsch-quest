@@ -49,3 +49,10 @@ private fun SessionSnapshot.toSummary(): SessionSummaryUi {
         mistakeCounts = mistakeCounts,
     )
 }
+
+/** The sent answer shows at once; a repeat of an unanswered one is not shown twice. */
+internal fun SessionUiState.Content.withPendingAnswer(answer: String): SessionUiState.Content {
+    val pending = ChatMessageUi(fromUser = true, text = answer)
+    val shown = if (messages.lastOrNull() == pending) messages else messages + pending
+    return copy(messages = shown, isSending = true)
+}

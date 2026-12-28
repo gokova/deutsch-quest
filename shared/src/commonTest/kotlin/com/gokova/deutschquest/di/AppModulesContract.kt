@@ -7,6 +7,7 @@ import com.gokova.deutschquest.feature.onboarding.presentation.OnboardingDoneVie
 import com.gokova.deutschquest.feature.onboarding.presentation.OnboardingLanguagesViewModel
 import com.gokova.deutschquest.feature.onboarding.presentation.SettingsViewModel
 import com.gokova.deutschquest.feature.practice.presentation.SessionViewModel
+import com.gokova.deutschquest.feature.practice.presentation.SetupViewModel
 import com.gokova.deutschquest.navigation.PracticeGateViewModel
 import com.gokova.deutschquest.navigation.StartViewModel
 import org.koin.core.KoinApplication
@@ -88,6 +89,14 @@ abstract class AppModulesContract {
         val app = createKoin()
 
         assertNotNull(app.koin.get<PracticeGateViewModel>())
+        app.close()
+    }
+
+    @Test
+    fun setupViewModel_resolvesFromTheAppModules() {
+        val app = createKoin()
+
+        assertNotNull(app.koin.get<SetupViewModel>())
         app.close()
     }
 

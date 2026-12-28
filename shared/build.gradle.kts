@@ -47,6 +47,7 @@ kotlin {
             implementation(project(":core:security"))
             implementation(project(":core:database"))
             implementation(project(":core:ai"))
+            implementation(project(":core:model"))
             implementation(project(":feature:onboarding"))
             implementation(project(":feature:practice"))
 
@@ -68,7 +69,6 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
         }
         commonTest.dependencies {
-            implementation(project(":core:model"))
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.compose.uiTest)

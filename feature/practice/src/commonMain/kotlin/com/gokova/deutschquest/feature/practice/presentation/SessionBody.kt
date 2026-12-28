@@ -28,7 +28,8 @@ internal fun SessionBody(
             modifier
                 .fillMaxSize()
                 .imePadding()
-                .padding(horizontal = MaterialTheme.spacing.screenHorizontal),
+                .padding(horizontal = MaterialTheme.spacing.screenHorizontal)
+                .padding(top = MaterialTheme.spacing.extraSmall),
     ) {
         // Expanded, the text takes at most half of the screen and scrolls inside it. A cap, not a
         // weight: a weight would reserve that half even while the card is collapsed.
@@ -45,7 +46,11 @@ internal fun SessionBody(
                             .padding(bottom = MaterialTheme.spacing.small),
                 )
             }
-            ChatList(state = state, modifier = Modifier.weight(1f))
+            ChatList(
+                state = state,
+                keepPractising = actions.keepPractising,
+                modifier = Modifier.weight(1f),
+            )
             if (!state.isFinished) {
                 Composer(isSending = state.isSending, onSend = actions.onSend)
             }
