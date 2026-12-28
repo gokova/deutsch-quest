@@ -1,5 +1,6 @@
 package com.gokova.deutschquest.di
 
+import androidx.lifecycle.SavedStateHandle
 import com.gokova.deutschquest.ThemeViewModel
 import com.gokova.deutschquest.core.database.AppDatabase
 import com.gokova.deutschquest.feature.onboarding.presentation.ApiKeyViewModel
@@ -11,6 +12,7 @@ import com.gokova.deutschquest.feature.practice.presentation.SetupViewModel
 import com.gokova.deutschquest.navigation.PracticeGateViewModel
 import com.gokova.deutschquest.navigation.StartViewModel
 import org.koin.core.KoinApplication
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -48,7 +50,7 @@ abstract class AppModulesContract {
     fun sessionViewModel_resolvesFromTheAppModules() {
         val app = createKoin()
 
-        assertNotNull(app.koin.get<SessionViewModel>())
+        assertNotNull(app.koin.get<SessionViewModel> { parametersOf(SavedStateHandle()) })
         app.close()
     }
 

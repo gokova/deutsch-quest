@@ -14,7 +14,6 @@
     <string name="session_send_glyph">↑</string>
     <string name="session_summary_title">Sitzungsübersicht</string>
     <string name="session_summary_score">%1$d / %2$d</string>
-    <string name="session_generic_failure">Etwas ist schiefgelaufen. Bitte versuche es erneut.</string>
     <string name="session_typing">Der Tutor schreibt</string>
 
     <string name="grade_glyph_correct">✓</string>
@@ -63,4 +62,19 @@
     <string name="summary_harder">Schwerer</string>
     <string name="summary_new_topic">Neues Thema</string>
     <string name="summary_other_exercise">Andere Übung</string>
+    <string name="session_failed_unreachable">Keine Verbindung. Antwort gespeichert.</string>
+    <string name="session_failed_unreachable_opening">Keine Verbindung.</string>
+    <string name="session_failed_rejected">Keine brauchbare Rückmeldung. Antwort gespeichert.</string>
+    <string name="session_failed_rejected_opening">Keine brauchbare Rückmeldung.</string>
+    <string name="session_failed_busy">Gemini ist überlastet. Antwort gespeichert.</string>
+    <string name="session_failed_busy_opening">Gemini ist überlastet.</string>
+    <string name="session_failed_blocked">Rückmeldung blockiert. Antwort gespeichert.</string>
+    <string name="session_failed_blocked_opening">Rückmeldung blockiert.</string>
+    <string name="session_failed_rate_limit">Gratis-Limit erreicht. Warte eine Minute.</string>
+    <string name="session_failed_key">Gemini-Schlüssel abgelehnt.</string>
+    <string name="session_failed_retired">Modell eingestellt. App aktualisieren.</string>
+    <string name="session_failed_no_reply">Noch keine Rückmeldung. Antwort gespeichert.</string>
+    <string name="session_failed_no_reply_opening">Noch keine Rückmeldung.</string>
+    <string name="session_check_key">Schlüssel prüfen</string>
+    <string name="session_save_failed">Das letzte Ergebnis konnte nicht gespeichert werden.</string>
 </resources>

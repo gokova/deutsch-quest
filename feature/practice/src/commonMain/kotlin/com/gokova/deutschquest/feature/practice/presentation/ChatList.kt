@@ -21,15 +21,17 @@ internal const val SESSION_TYPING_TAG = "session_typing"
 @Composable
 internal fun ChatList(
     state: SessionUiState.Content,
-    keepPractising: KeepPractisingActions,
+    actions: SessionActions,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     val totalItems =
         state.messages.sumOf { if (it.grades.isEmpty()) 1 else 2 } +
             (if (state.isSending) 1 else 0) +
+            (if (state.failure != null) 1 else 0) +
             (if (state.summary != null) 1 else 0)
-    LaunchedEffect(state.messages.size, state.isSending, state.summary != null) {
+    // The count alone stays the same when the typing bubble turns into a reply or a notice.
+    LaunchedEffect(totalItems, state.messages.size, state.isSending, state.failure) {
         if (totalItems > 0) listState.animateScrollToItem(totalItems - 1)
     }
     LazyColumn(
@@ -51,8 +53,13 @@ internal fun ChatList(
                 )
             }
         }
+        state.failure?.let { failure ->
+            item(key = "failure") {
+                FailureNotice(failure, opening = false, actions, Modifier.fillMaxWidth())
+            }
+        }
         state.summary?.let { summary ->
-            item(key = "summary") { SessionSummaryCard(summary, keepPractising) }
+            item(key = "summary") { SessionSummaryCard(summary, actions.keepPractising) }
         }
     }
 }

@@ -198,6 +198,7 @@ The palette is near-neutral greys plus one accent and two grading colours. Each 
 - **Surfaces** stack by tone, not shadow: `surface-base` for the screen, `surface-raised` for tiles, cards, sheets and the composer, `surface-high` for tutor bubbles and tracks, and `surface-highest` for the user's own bubbles.
 - **Ink**: `ink-primary` for titles and answers, `ink-body` for long German text (pinned exercise text, reading passages), `ink-secondary` for descriptors, timestamps and grading reasons.
 - **Correct (`correct`) and wrong (`wrong`)** colour only the ✓ and ✗ glyphs, the mistake-category label and the weak-spot bars. A wrong row also gets `wrong-tint` behind it with `on-wrong-tint` reason text. Never fill a whole message or button with them.
+- **Failure notice:** the tutor failure notice uses `error` for its icon and one-line text, with no fill.
 
 **Material 3 mapping** (in `:core:ui` `DeutschQuestColors.kt` / `ExtendedColors.kt` / `Theme.kt`):
 

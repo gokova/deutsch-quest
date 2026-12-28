@@ -24,9 +24,9 @@
 
 ## Deferred from: code review (2026-12-23) of story-play-one-luckentext-round-trip-plan.md
 
-- No log-spy test for E01-REQ-14; it needs the Ktor logging dependency (only needed if Ktor's `Logging` plugin is ever enabled; otherwise E01 Story 4 / pre-release check).
-- A reply cut off at `MAX_TOKENS` reads as Malformed; give it its own handling in story 4.
-- Tokens billed for failed or rejected tutor attempts are not added to the session (story 4).
+- RESOLVED (2026-12-28, Story 1.4): not needed, no logging plugin is installed. No log-spy test for E01-REQ-14; it needs the Ktor logging dependency (only needed if Ktor's `Logging` plugin is ever enabled; otherwise E01 Story 4 / pre-release check).
+- RESOLVED (2026-12-28, Story 1.4): a reply cut off at `MAX_TOKENS` stays Malformed (one retry, tokens counted); no separate message.
+- RESOLVED (2026-12-28, Story 1.4): tokens billed for failed or rejected tutor attempts are added to the session.
 
 ## Deferred from: code review of story-play-one-luckentext-round-trip-plan (2026-12-24)
 - `story-play-one-luckentext-round-trip.md:61` still states "no validation retry here" after Pass 1 resolved to keep the 1 validation retry in `PlayTurnUseCase` (ticket files are owned by Sofia / `bmad-agent-po`).
@@ -50,3 +50,13 @@
 ## Deferred from: code review (2026-12-28) of story-set-up-luckentext-and-keep-practising-plan.md
 
 - Unguarded `sessionNavigation()` cross-taps during exit transition (`Repeat`/`Harder` <-> `Back`/`New topic`/`Other exercise`) can pop a newly restarted session or strand `SETUP_ON_TOPIC` in `SavedStateHandle` (`shared/src/commonMain/kotlin/com/gokova/deutschquest/navigation/PracticeDestination.kt:55-68`, `feature/practice/src/commonMain/kotlin/com/gokova/deutschquest/feature/practice/navigation/SessionDestination.kt:9-12`). Settle by rapid cross-tap on a device during exit transition.
+
+## Deferred from: code review (2026-12-28) of story-the-tutor-holds-up-when-things-go-wrong-plan.md
+
+- A second identical store failure may leave the composer empty (`presentation/Composer.kt:42`). Plausible, timing not proven; settle with a UI test that fails the store twice at once.
+- No automated test for the Android and iOS lifecycle reports (`MainActivity.kt`, `MainViewController.kt`). Settle on devices.
+
+## Deferred from: code review (2026-12-28, commit ad35623) of story-the-tutor-holds-up-when-things-go-wrong-plan.md
+
+- Unmet / unverified `E01-REQ-54` (`OKR-7`) 28/30 live guardrail run (`27/30` observed due to 3 HTTP 503 overload responses) and unverified `guardrail.yml` manual CI dispatch, iOS build, and on-device checks (`GuardrailTest.kt:104`, `story-the-tutor-holds-up-when-things-go-wrong-plan.md:173,176`). Settle by dispatching `guardrail.yml` after merge (`>= 28/30`), running macOS CI, and verifying on devices.
+- `MainViewController.observeAppLifecycle()` registers duplicate `NSNotificationCenter` observers if invoked more than once (`shared/src/iosMain/kotlin/com/gokova/deutschquest/MainViewController.kt:10-29`). Settle on iOS simulator/device whether SwiftUI recreates `ComposeView` (and guard with a one-time flag).

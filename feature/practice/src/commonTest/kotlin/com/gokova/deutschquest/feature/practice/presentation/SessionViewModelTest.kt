@@ -1,5 +1,6 @@
 package com.gokova.deutschquest.feature.practice.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import com.gokova.deutschquest.core.ai.domain.PracticeData
 import com.gokova.deutschquest.core.ai.domain.Suggestions
 import com.gokova.deutschquest.feature.practice.domain.usecase.LeaveSessionUseCase
@@ -18,7 +19,10 @@ import com.gokova.deutschquest.core.model.ExerciseType
 import com.gokova.deutschquest.core.model.Level
 import com.gokova.deutschquest.core.model.MistakeCategory
 import com.gokova.deutschquest.core.model.TutorLanguage
+import com.gokova.deutschquest.feature.practice.domain.AppOpenTracker
 import com.gokova.deutschquest.feature.practice.domain.TurnPolicy
+import com.gokova.deutschquest.feature.practice.domain.model.AppOpen
+import com.gokova.deutschquest.feature.practice.domain.model.OpenKind
 import com.gokova.deutschquest.feature.practice.domain.usecase.GetSessionSnapshotUseCase
 import com.gokova.deutschquest.feature.practice.domain.usecase.PlayTurnUseCase
 import com.gokova.deutschquest.feature.practice.domain.usecase.StartSessionUseCase
@@ -67,15 +71,27 @@ class SessionViewModelTest {
     private fun viewModel(
         repository: FakeSessionRepository,
         provider: FakeTutorProvider,
+        savedState: SavedStateHandle = SavedStateHandle(),
+        tracker: AppOpenTracker? = null,
+        leave: LeaveSessionUseCase? = null,
     ): SessionViewModel {
         val clock = FakePracticeClock()
         val scope = CoroutineScope(dispatcher)
+        val opens = tracker ?: AppOpenTracker(clock)
+        val leaveUseCase = leave ?: LeaveSessionUseCase(repository, clock, scope, opens)
         return SessionViewModel(
-            StartSessionUseCase(repository, { language }, clock),
+            StartSessionUseCase(
+                repository,
+                { language },
+                clock,
+                opens,
+                leaveUseCase,
+            ),
             PlayTurnUseCase(repository, provider, TurnPolicy(), clock),
             GetSessionSnapshotUseCase(repository),
-            LeaveSessionUseCase(repository, clock, scope),
+            leaveUseCase,
             RefreshSuggestionsUseCase(repository, suggestionRepository, provider, scope),
+            savedState,
         )
     }
 
@@ -140,7 +156,7 @@ class SessionViewModelTest {
         }
 
     @Test
-    fun aFailedSend_keepsTheStoredAnswer_enablesSend_andEmitsOneEvent() =
+    fun aFailedSend_keepsTheStoredAnswer_andShowsTheNotice() =
         runTest(dispatcher) {
             val viewModel = viewModel(FakeTutorProvider(mutableListOf(opening, failure)))
             val events = mutableListOf<SessionUiEvent>()
@@ -155,7 +171,108 @@ class SessionViewModelTest {
             val content = assertIs<SessionUiState.Content>(viewModel.uiState.value)
             assertEquals(false, content.isSending)
             assertEquals("my answer", content.messages.last().text)
-            assertEquals(listOf<SessionUiEvent>(SessionUiEvent.ShowGenericFailure), events)
+            assertEquals(SessionFailure.UNREACHABLE, content.failure)
+            assertEquals(emptyList(), events)
+        }
+
+    @Test
+    fun eachTutorFailure_showsItsOwnNotice_andBlocksSend() =
+        runTest(dispatcher) {
+            val expected =
+                mapOf(
+                    TutorError.Unavailable to SessionFailure.BUSY,
+                    TutorError.RateLimited to SessionFailure.RATE_LIMITED,
+                    TutorError.InvalidKey to SessionFailure.KEY_REJECTED,
+                    TutorError.ModelRetired to SessionFailure.MODEL_RETIRED,
+                )
+            expected.forEach { (error, failure) ->
+                val failed = Result.failure<TutorReply>(TutorException(error))
+                val provider = FakeTutorProvider(mutableListOf(opening, failed))
+                val viewModel = viewModel(FakeSessionRepository(options), provider)
+                opened(viewModel)
+
+                viewModel.onSend("my answer")
+                advanceUntilIdle()
+                viewModel.onSend("another")
+                advanceUntilIdle()
+
+                val content = assertIs<SessionUiState.Content>(viewModel.uiState.value)
+                assertEquals(failure, content.failure)
+                assertEquals(2, provider.requests.size)
+            }
+        }
+
+    @Test
+    fun retry_resendsTheStoredAnswerOnce() =
+        runTest(dispatcher) {
+            val graded = reply(grades = listOf(grade("1", true)))
+            val provider = FakeTutorProvider(mutableListOf(opening, failure, graded))
+            val viewModel = viewModel(provider)
+            opened(viewModel)
+            viewModel.onSend("my answer")
+            advanceUntilIdle()
+
+            viewModel.onRetry()
+            viewModel.onRetry()
+            advanceUntilIdle()
+
+            val content = assertIs<SessionUiState.Content>(viewModel.uiState.value)
+            assertNull(content.failure)
+            assertEquals(listOf("my answer"), repository.storedUserMessages)
+            assertEquals(3, provider.requests.size)
+        }
+
+    @Test
+    fun aRestoredSession_showsTheUnansweredAnswer_andCallsNobodyUntilRetry() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            val first = FakeTutorProvider(mutableListOf(opening, failure))
+            val before = viewModel(repository, first, savedState)
+            opened(before)
+            before.onSend("my answer")
+            advanceUntilIdle()
+            val tracker = AppOpenTracker(FakePracticeClock())
+            val provider = FakeTutorProvider(mutableListOf(reply()))
+
+            val restored = viewModel(repository, provider, savedState, tracker)
+            val content = opened(restored)
+
+            assertEquals(SessionFailure.NO_REPLY, content.failure)
+            assertEquals("my answer", content.messages.last().text)
+            assertEquals(0, provider.requests.size)
+            assertNull(tracker.pending)
+            tracker.onBackground()
+            tracker.onForeground()
+            assertNull(tracker.pending)
+            restored.onRetry()
+            advanceUntilIdle()
+            assertEquals(1, provider.requests.size)
+        }
+
+    @Test
+    fun aRestoredSession_withoutMessages_waitsForRetry() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            val before =
+                viewModel(repository, FakeTutorProvider(mutableListOf(failure)), savedState)
+            before.start(options)
+            advanceUntilIdle()
+            val tracker = AppOpenTracker(FakePracticeClock())
+            val provider = FakeTutorProvider(mutableListOf(opening))
+
+            val restored = viewModel(repository, provider, savedState, tracker)
+            restored.start(options)
+            advanceUntilIdle()
+
+            assertEquals(
+                SessionUiState.OpenFailed(SessionFailure.NO_REPLY),
+                restored.uiState.value,
+            )
+            assertEquals(0, provider.requests.size)
+            assertNull(tracker.pending)
+            restored.onRetry()
+            advanceUntilIdle()
+            assertIs<SessionUiState.Content>(restored.uiState.value)
         }
 
     @Test
@@ -164,9 +281,9 @@ class SessionViewModelTest {
             val viewModel = viewModel(FakeTutorProvider(mutableListOf(failure, opening)))
             viewModel.start(options)
             advanceUntilIdle()
-            assertEquals(SessionUiState.OpenFailed, viewModel.uiState.value)
+            assertEquals(SessionUiState.OpenFailed(SessionFailure.UNREACHABLE), viewModel.uiState.value)
 
-            viewModel.onRetryOpen()
+            viewModel.onRetry()
             advanceUntilIdle()
 
             assertIs<SessionUiState.Content>(viewModel.uiState.value)
@@ -233,7 +350,7 @@ class SessionViewModelTest {
                     ExerciseType.LUECKENTEXT,
                     options,
                     TutorLanguage.TURKISH,
-                    "COLD",
+                    AppOpen(OpenKind.COLD, 0),
                 ),
                 repository.lastCreatedArgs,
             )
@@ -256,15 +373,19 @@ class SessionViewModelTest {
         }
 
     @Test
-    fun leavingTheScreen_marksTheSessionLeft() =
+    fun leavingTheScreen_marksTheSessionLeft_andAllowsAWarmOpen() =
         runTest(dispatcher) {
-            val viewModel = viewModel(FakeTutorProvider(mutableListOf(opening)))
+            val tracker = AppOpenTracker(FakePracticeClock())
+            val viewModel = viewModel(repository, FakeTutorProvider(mutableListOf(opening)), tracker = tracker)
             opened(viewModel)
 
             viewModel.onCleared()
             advanceUntilIdle()
+            tracker.onBackground()
+            tracker.onForeground()
 
             assertEquals(listOf(1L), repository.leftSessionIds)
+            assertEquals(AppOpen(OpenKind.WARM, 0), tracker.pending)
         }
 
     @Test
@@ -302,25 +423,25 @@ class SessionViewModelTest {
         }
 
     @Test
-    fun onRetryOpen_setsOpeningWhilePending_andIgnoresWhenNotOpenFailed() =
+    fun onRetry_setsOpeningWhilePending_andIgnoresWhenNotOpenFailed() =
         runTest(dispatcher) {
             val provider = FakeTutorProvider(mutableListOf(failure, opening))
             val viewModel = viewModel(provider)
             viewModel.start(options)
             advanceUntilIdle()
-            assertEquals(SessionUiState.OpenFailed, viewModel.uiState.value)
+            assertEquals(SessionUiState.OpenFailed(SessionFailure.UNREACHABLE), viewModel.uiState.value)
 
             provider.gate = CompletableDeferred()
-            viewModel.onRetryOpen()
+            viewModel.onRetry()
             assertEquals(SessionUiState.Opening, viewModel.uiState.value)
-            viewModel.onRetryOpen()
+            viewModel.onRetry()
             advanceUntilIdle()
             assertEquals(2, provider.requests.size)
             provider.gate?.complete(Unit)
             advanceUntilIdle()
             assertIs<SessionUiState.Content>(viewModel.uiState.value)
 
-            viewModel.onRetryOpen()
+            viewModel.onRetry()
             advanceUntilIdle()
             assertEquals(2, provider.requests.size)
         }
@@ -352,6 +473,7 @@ class SessionViewModelTest {
             advanceUntilIdle()
             val afterStoreFail = assertIs<SessionUiState.Content>(vm.uiState.value)
             assertEquals(1, afterStoreFail.messages.size)
+            assertEquals("lost", afterStoreFail.unsentAnswer)
 
             singleRepo.failStoreUserMessage = false
             singleRepo.failApplyTutorTurn = true
@@ -360,7 +482,7 @@ class SessionViewModelTest {
             assertEquals(2, events.size)
 
             singleRepo.failApplyTutorTurn = false
-            vm.onSend("1: a")
+            vm.onRetry()
             advanceUntilIdle()
             vm.onSend("2: b")
             advanceUntilIdle()
@@ -436,10 +558,10 @@ class SessionViewModelTest {
             val viewModel = viewModel(FakeTutorProvider(mutableListOf(opening)))
             viewModel.start(options)
             advanceUntilIdle()
-            assertEquals(SessionUiState.OpenFailed, viewModel.uiState.value)
+            assertEquals(SessionUiState.OpenFailed(), viewModel.uiState.value)
 
             repository.failCreateSession = false
-            viewModel.onRetryOpen()
+            viewModel.onRetry()
             advanceUntilIdle()
 
             assertIs<SessionUiState.Content>(viewModel.uiState.value)
@@ -453,9 +575,9 @@ class SessionViewModelTest {
             val viewModel = viewModel(provider)
             viewModel.start(options)
             advanceUntilIdle()
-            assertEquals(SessionUiState.OpenFailed, viewModel.uiState.value)
+            assertEquals(SessionUiState.OpenFailed(), viewModel.uiState.value)
 
-            viewModel.onRetryOpen()
+            viewModel.onRetry()
             advanceUntilIdle()
 
             assertIs<SessionUiState.Content>(viewModel.uiState.value)
@@ -476,8 +598,8 @@ class SessionViewModelTest {
             viewModel.onSend("never stored")
             advanceUntilIdle()
 
-            assertEquals(before, viewModel.uiState.value)
-            assertEquals(listOf<SessionUiEvent>(SessionUiEvent.ShowGenericFailure), events)
+            assertEquals(before.copy(unsentAnswer = "never stored"), viewModel.uiState.value)
+            assertEquals(listOf<SessionUiEvent>(SessionUiEvent.ShowSaveFailed), events)
         }
 
     @Test
@@ -490,7 +612,7 @@ class SessionViewModelTest {
             advanceUntilIdle()
             provider.gate = CompletableDeferred()
 
-            viewModel.onSend("my answer")
+            viewModel.onRetry()
 
             val pending = assertIs<SessionUiState.Content>(viewModel.uiState.value)
             assertEquals(1, pending.messages.count { it.text == "my answer" })
@@ -550,21 +672,25 @@ class SessionViewModelTest {
             val refresher =
                 RefreshSuggestionsUseCase(repo2, suggestionRepository, provider, scope)
             val clock = FakePracticeClock()
+            val leave1 = LeaveSessionUseCase(repo1, clock, scope, AppOpenTracker(clock))
+            val leave2 = LeaveSessionUseCase(repo2, clock, scope, AppOpenTracker(clock))
             val first =
                 SessionViewModel(
-                    StartSessionUseCase(repo1, { language }, clock),
+                    StartSessionUseCase(repo1, { language }, clock, AppOpenTracker(clock), leave1),
                     PlayTurnUseCase(repo1, provider, TurnPolicy(), clock),
                     GetSessionSnapshotUseCase(repo1),
-                    LeaveSessionUseCase(repo1, clock, scope),
+                    leave1,
                     refresher,
+                    SavedStateHandle(),
                 )
             val second =
                 SessionViewModel(
-                    StartSessionUseCase(repo2, { language }, clock),
+                    StartSessionUseCase(repo2, { language }, clock, AppOpenTracker(clock), leave2),
                     PlayTurnUseCase(repo2, provider, TurnPolicy(), clock),
                     GetSessionSnapshotUseCase(repo2),
-                    LeaveSessionUseCase(repo2, clock, scope),
+                    leave2,
                     refresher,
+                    SavedStateHandle(),
                 )
 
             opened(first)
@@ -580,5 +706,279 @@ class SessionViewModelTest {
             assertEquals(listOf("FreshFocus"), suggestionRepository.stored?.focuses)
             assertEquals(TutorLanguage.TURKISH, provider.suggestionRequests.last().tutorLanguage)
             assertEquals(listOf("Wetter"), provider.suggestionRequests.last().recentTopics)
+        }
+
+    @Test
+    fun anOpenDuringAnExercise_isNotCreditedToTheNextSession() =
+        runTest(dispatcher) {
+            val tracker = AppOpenTracker(FakePracticeClock())
+            val provider = FakeTutorProvider(mutableListOf(opening, failure))
+            val viewModel = viewModel(repository, provider, SavedStateHandle(), tracker)
+            opened(viewModel)
+            tracker.onBackground()
+            tracker.onForeground()
+
+            viewModel.onSend("my answer")
+            advanceUntilIdle()
+
+            assertNull(tracker.pending)
+        }
+
+    @Test
+    fun aSavedReplyThatCouldNotBeReadBack_isNotReportedAsMissing() =
+        runTest(dispatcher) {
+            val provider = FakeTutorProvider(mutableListOf(opening, reply()))
+            val viewModel = viewModel(provider)
+            val events = mutableListOf<SessionUiEvent>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.events.toList(events)
+            }
+            opened(viewModel)
+            repository.loseReadAfterApply = true
+
+            viewModel.onSend("my answer")
+            advanceUntilIdle()
+
+            val content = assertIs<SessionUiState.Content>(viewModel.uiState.value)
+            assertNull(content.failure)
+            assertNull(content.unsentAnswer)
+            assertEquals(emptyList(), events)
+        }
+
+    @Test
+    fun aBlockedOrUnusableReply_letsADifferentAnswerBeSent() =
+        runTest(dispatcher) {
+            val blocked = Result.failure<TutorReply>(TutorException(TutorError.Blocked))
+            val provider = FakeTutorProvider(mutableListOf(opening, blocked, reply()))
+            val viewModel = viewModel(provider)
+            opened(viewModel)
+            viewModel.onSend("blocked answer")
+            advanceUntilIdle()
+            val failed = assertIs<SessionUiState.Content>(viewModel.uiState.value)
+            assertEquals(SessionFailure.BLOCKED, failed.failure)
+
+            viewModel.onSend("new answer")
+            advanceUntilIdle()
+
+            assertNull(assertIs<SessionUiState.Content>(viewModel.uiState.value).failure)
+            val history = provider.requests.last().history.map { it.text }
+            assertEquals("new answer", history.last())
+            assertEquals(false, "blocked answer" in history)
+        }
+
+    @Test
+    fun aRestoreThatCannotRead_keepsTheSession_andRetryShowsItWithoutACall() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            opened(viewModel(repository, FakeTutorProvider(mutableListOf(opening)), savedState))
+            val tracker = AppOpenTracker(FakePracticeClock())
+            val provider = FakeTutorProvider(mutableListOf())
+            val restored = viewModel(repository, provider, savedState, tracker)
+            repository.failReads = true
+            restored.start(options)
+            advanceUntilIdle()
+            assertEquals(SessionUiState.OpenFailed(), restored.uiState.value)
+
+            repository.failReads = false
+            restored.onRetry()
+            advanceUntilIdle()
+
+            assertIs<SessionUiState.Content>(restored.uiState.value)
+            assertEquals(0, provider.requests.size)
+            assertNull(tracker.pending)
+        }
+
+    @Test
+    fun retryAfterUnreadableRestore_whenStillUnreadable_staysOpenFailedWithoutCallingTutor() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            opened(viewModel(repository, FakeTutorProvider(mutableListOf(opening)), savedState))
+            val provider = FakeTutorProvider(mutableListOf(opening))
+            val restored = viewModel(repository, provider, savedState)
+            repository.failReads = true
+            restored.start(options)
+            advanceUntilIdle()
+
+            restored.onRetry()
+            advanceUntilIdle()
+
+            assertEquals(SessionUiState.OpenFailed(), restored.uiState.value)
+            assertEquals(0, provider.requests.size)
+        }
+
+    @Test
+    fun retryAfterUnreadableRestore_ofALeftSession_startsOver() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            opened(viewModel(repository, FakeTutorProvider(mutableListOf(opening)), savedState))
+            repository.markLeft()
+            val provider = FakeTutorProvider(mutableListOf(opening))
+            val restored = viewModel(repository, provider, savedState)
+            repository.failReads = true
+            restored.start(options)
+            advanceUntilIdle()
+
+            repository.failReads = false
+            restored.onRetry()
+            advanceUntilIdle()
+
+            assertIs<SessionUiState.Content>(restored.uiState.value)
+            assertEquals(2, repository.createdSessions)
+            assertEquals(1, provider.requests.size)
+        }
+
+    @Test
+    fun retryAfterUnreadableRestore_ofAnEmptyActiveSession_consumesThePendingOpen() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            val initial = viewModel(repository, FakeTutorProvider(mutableListOf(failure)), savedState)
+            initial.start(options)
+            advanceUntilIdle()
+            val tracker = AppOpenTracker(FakePracticeClock())
+            val provider = FakeTutorProvider(mutableListOf(opening))
+            val restored = viewModel(repository, provider, savedState, tracker)
+            repository.failReads = true
+            restored.start(options)
+            advanceUntilIdle()
+
+            repository.failReads = false
+            restored.onRetry()
+            advanceUntilIdle()
+
+            assertIs<SessionUiState.Content>(restored.uiState.value)
+            assertEquals(1, repository.createdSessions)
+            assertNull(tracker.pending)
+        }
+
+    @Test
+    fun aStoreFailureUnderBlocked_keepsBlocked_andRetryClearsUnsentAnswer() =
+        runTest(dispatcher) {
+            val blocked = Result.failure<TutorReply>(TutorException(TutorError.Blocked))
+            val provider = FakeTutorProvider(mutableListOf(opening, blocked, reply()))
+            val viewModel = viewModel(provider)
+            opened(viewModel)
+            viewModel.onSend("blocked answer")
+            advanceUntilIdle()
+
+            repository.failStoreUserMessage = true
+            viewModel.onSend("replacement")
+            advanceUntilIdle()
+            val afterStoreFail = assertIs<SessionUiState.Content>(viewModel.uiState.value)
+            assertEquals(SessionFailure.BLOCKED, afterStoreFail.failure)
+            assertEquals("replacement", afterStoreFail.unsentAnswer)
+
+            provider.gate = CompletableDeferred()
+            viewModel.onRetry()
+            val retrying = assertIs<SessionUiState.Content>(viewModel.uiState.value)
+            assertNull(retrying.unsentAnswer)
+            provider.gate?.complete(Unit)
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun startingASession_waitsForAnInFlightLeaveToFinishFirst() =
+        runTest(dispatcher) {
+            val clock = FakePracticeClock()
+            val tracker = AppOpenTracker(clock)
+            val scope = CoroutineScope(dispatcher)
+            val leave = LeaveSessionUseCase(repository, clock, scope, tracker)
+            val first =
+                viewModel(repository, FakeTutorProvider(mutableListOf(opening)), tracker = tracker, leave = leave)
+            opened(first)
+            val gate = CompletableDeferred<Unit>()
+            repository.leaveGate = gate
+            first.onCleared()
+
+            val second =
+                viewModel(repository, FakeTutorProvider(mutableListOf(opening)), tracker = tracker, leave = leave)
+            second.start(options)
+            advanceUntilIdle()
+            assertEquals(1, repository.createdSessions)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf(1L), repository.leftSessionIds)
+            assertEquals(2, repository.createdSessions)
+        }
+
+    @Test
+    fun aRestoredLeftSession_startsOver() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            opened(viewModel(repository, FakeTutorProvider(mutableListOf(opening)), savedState))
+            repository.markLeft()
+            val provider = FakeTutorProvider(mutableListOf(opening))
+
+            viewModel(repository, provider, savedState).start(options)
+            advanceUntilIdle()
+
+            assertEquals(2, repository.createdSessions)
+            assertEquals(true, provider.requests.isNotEmpty())
+        }
+
+    @Test
+    fun aReturnToAScreenWithoutASend_isNotCreditedToTheNextSession() =
+        runTest(dispatcher) {
+            val tracker = AppOpenTracker(FakePracticeClock())
+            val provider = FakeTutorProvider(mutableListOf(opening))
+            val viewModel = viewModel(repository, provider, SavedStateHandle(), tracker)
+            opened(viewModel)
+
+            tracker.onBackground()
+            tracker.onForeground()
+            viewModel.onCleared()
+
+            assertNull(tracker.pending)
+        }
+
+    @Test
+    fun aReturnToAFailedOpening_isNotCreditedToTheNextSession() =
+        runTest(dispatcher) {
+            val tracker = AppOpenTracker(FakePracticeClock())
+            val provider = FakeTutorProvider(mutableListOf(failure, opening))
+            val viewModel = viewModel(repository, provider, SavedStateHandle(), tracker)
+            viewModel.start(options)
+            advanceUntilIdle()
+
+            tracker.onBackground()
+            tracker.onForeground()
+            viewModel.onRetry()
+            advanceUntilIdle()
+
+            assertNull(tracker.pending)
+        }
+
+    @Test
+    fun aFailedSuggestionCall_stillAddsItsTokens() =
+        runTest(dispatcher) {
+            val all = listOf("1", "2", "3", "4").map { grade(it, true) }
+            val provider = FakeTutorProvider(mutableListOf(opening, reply(grades = all)))
+            provider.suggestions =
+                Result.failure(TutorException(TutorError.Malformed, TokenUsage(5, 6)))
+            val viewModel = viewModel(provider)
+            opened(viewModel)
+
+            viewModel.onSend("answers")
+            advanceUntilIdle()
+
+            assertEquals(listOf(TokenUsage(5, 6)), repository.addedTokens)
+        }
+
+    @Test
+    fun suggestionTokens_areAddedEvenWhenTheChipsCannotBeSaved() =
+        runTest(dispatcher) {
+            val all = listOf("1", "2", "3", "4").map { grade(it, true) }
+            val provider = FakeTutorProvider(mutableListOf(opening, reply(grades = all)))
+            provider.suggestions =
+                Result.success(Suggestions(listOf("Reisen"), emptyList(), TokenUsage(3, 4)))
+            suggestionRepository.failSave = true
+            val viewModel = viewModel(provider)
+            opened(viewModel)
+
+            viewModel.onSend("answers")
+            advanceUntilIdle()
+
+            assertEquals(listOf(TokenUsage(3, 4)), repository.addedTokens)
         }
 }

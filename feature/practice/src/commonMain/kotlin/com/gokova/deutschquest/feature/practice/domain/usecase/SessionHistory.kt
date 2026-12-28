@@ -10,12 +10,18 @@ import com.gokova.deutschquest.feature.practice.domain.model.SessionSnapshot
  * the word bank or which items are still open when it grades.
  */
 internal fun SessionSnapshot.toHistory(): List<TutorTurn> {
-    val exerciseTurn = messages.indexOfFirst { it.role == TutorTurnRole.TUTOR }
+    // An answer replaced by a newer one before any reply is not sent: it may be what was blocked.
+    val sent =
+        messages.filterIndexed { index, message ->
+            message.role != TutorTurnRole.USER ||
+                messages.getOrNull(index + 1)?.role != TutorTurnRole.USER
+        }
+    val exerciseTurn = sent.indexOfFirst { it.role == TutorTurnRole.TUTOR }
     if (exerciseTurn < 0 && items.isNotEmpty()) {
         return listOf(TutorTurn(TutorTurnRole.TUTOR, exerciseContext())) +
-            messages.map { TutorTurn(it.role, it.text) }
+            sent.map { TutorTurn(it.role, it.text) }
     }
-    return messages.mapIndexed { index, message ->
+    return sent.mapIndexed { index, message ->
         val text =
             if (index == exerciseTurn) {
                 "${message.text}\n\n${exerciseContext()}"

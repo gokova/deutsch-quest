@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import com.gokova.deutschquest.feature.onboarding.navigation.ApiKeyRoute
 import com.gokova.deutschquest.feature.onboarding.navigation.SettingsRoute
 import com.gokova.deutschquest.feature.practice.navigation.LueckentextSetupSheet
 import com.gokova.deutschquest.feature.practice.navigation.SessionNavigation
@@ -66,5 +67,6 @@ internal fun NavHostController.sessionNavigation(): SessionNavigation {
             leave()
         },
         onOtherExercise = ::leave,
+        onCheckKey = { navigate(ApiKeyRoute) { launchSingleTop = true } },
     )
 }

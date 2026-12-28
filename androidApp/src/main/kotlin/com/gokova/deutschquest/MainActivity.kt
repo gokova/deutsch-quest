@@ -16,6 +16,17 @@ class MainActivity : ComponentActivity() {
             App()
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        reportAppForeground()
+    }
+
+    override fun onStop() {
+        // A rotation recreates the activity; the app never left the screen.
+        if (!isChangingConfigurations) reportAppBackground()
+        super.onStop()
+    }
 }
 
 @Preview

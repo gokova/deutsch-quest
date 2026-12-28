@@ -48,7 +48,7 @@ UI microcopy only. The tutor's voice comes from the prompt frame, not from here.
 | Do | Don't |
 |---|---|
 | Short, plain and adult: "Left 2 days ago · 2 of 5" | Cheerleading: "Awesome! Keep your streak alive!" |
-| Say what happened and what's kept: "Couldn't reach Gemini. Your answer is still here." | "Error 503", "Something went wrong" |
+| Say what happened and what's kept: "No connection. Answer saved." | "Error 503", "Something went wrong" |
 | Name the next step on the button: "Resume", "Start", "Add key" | "OK", "Submit", "Continue" where a verb fits |
 | Use German exercise names as they are (Lückentext, Fehlersuche) in every interface language | Translate exercise names |
 | Sentence case everywhere, except the caps section labels | Title Case Buttons, exclamation marks |
@@ -87,11 +87,14 @@ Behaviour only. Visual specs are in DESIGN.md#components.
 | No history | Practice | The Recent section is hidden and the shelf moves up. |
 | Waiting for the first question | Session | Opens immediately with the header and setup summary, and a tutor bubble with a typing indicator. No full-screen spinner. |
 | Waiting for grading | Session | The user bubble is shown at once, then a typing indicator. The Send button is disabled while waiting. |
-| AI call failed | Session | Under the user bubble: "Couldn't reach Gemini. Your answer is still here." with **Retry**. The typed text and session state are kept (INV-12). |
-| Resumed with an unanswered answer | Session | When a session opens and its last message is the user's (no reply arrived, or the call failed), that bubble shows "No reply to this answer yet." with **Retry**, the same treatment as a failed call. It is never re-sent without a tap (AD-18). |
-| Free-tier limit (rate limit) | Session | "Gemini's free limit is used up for now. Try again in a minute, or use a paid key." with **Retry**. |
-| Key rejected | Session, Settings | "Gemini didn't accept this key." with **Check key**, which goes to the key field. |
-| Model retired | Session | "This Gemini model was retired. Update the app to keep practising." No Retry, because retrying can't help. Your answer is still kept, and Practice, Words and Progress still work (AD-19). |
+| AI call failed | Session | A compact notice under the user bubble, right-aligned with it, in the error colour with a small icon: "No connection. Answer saved." with an outlined **Retry** on the same row. The buttons drop to a second row when they do not fit. Every failure below uses this notice. When the failure is all the screen shows (the exercise could not start), it is centred, in normal reading size without the icon, with the buttons on their own line. The typed text and session state are kept (INV-12). |
+| Resumed with an unanswered answer | Session | When a session opens and its last message is the user's (no reply arrived, or the call failed), that bubble shows "No reply yet. Answer saved." with **Retry**, the same treatment as a failed call. It is never re-sent without a tap (AD-18). |
+| Gemini server error or timeout | Session | "Gemini is busy. Answer saved." with **Retry**. |
+| Unusable reply | Session | "No usable reply. Answer saved." with **Retry**. Send stays on. |
+| Blocked reply | Session | "Reply blocked. Answer saved." with **Retry**. Send stays on. |
+| Free-tier limit (rate limit) | Session | "Free limit reached. Wait a minute." with **Retry**. |
+| Key rejected | Session, Settings | "Gemini key rejected." with **Check key**, which goes to the key field, and **Retry**. |
+| Model retired | Session | "Model retired. Update the app." No Retry, because retrying can't help. Your answer is still kept, and Practice, Words and Progress still work (AD-19). |
 | Offline | Session start, send | Same as a failed call. Practice, Words and Progress still work from local data. |
 | Off-topic request | Session | The tutor declines in one sentence and restates the step (INV-2). No special UI. |
 | Session expired | Recent | It disappears. Its graded answers, words and topics stay. |
@@ -141,7 +144,7 @@ No formal WCAG audit is in scope. This is the basic legibility floor:
 7. They finish. The summary card shows "6 / 8 · B1 4/4 · A2 2/4" and offers 4 new words. They drop "der Ball, -e" with ✕.
 8. **Climax:** they tap **Harder** and are back in a fresh round within seconds. The other 3 words were saved as they left the summary.
 
-Failure path: at step 4 the network drops, so "Couldn't reach Gemini. Your answer is still here." appears. They tap Retry later and nothing was lost. If the phone kills the app in between, the sent answer comes back with Retry when they resume.
+Failure path: at step 4 the network drops, so "No connection. Answer saved." appears. They tap Retry later and nothing was lost. If the phone kills the app in between, the sent answer comes back with Retry when they resume.
 
 ### Flow 2: A friend's first run (Deniz, UJ-2 "Friend's first run")
 

@@ -20,7 +20,7 @@ import com.gokova.deutschquest.feature.practice.navigation.SessionNavigation
 import com.gokova.deutschquest.feature.practice.navigation.toRoute
 import com.gokova.deutschquest.feature.practice.generated.resources.Res
 import com.gokova.deutschquest.feature.practice.generated.resources.practice_luckentext_tile
-import com.gokova.deutschquest.feature.practice.generated.resources.session_generic_failure
+import com.gokova.deutschquest.feature.practice.generated.resources.session_save_failed
 import com.gokova.deutschquest.feature.practice.generated.resources.session_saved_to_recent
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
@@ -44,7 +44,8 @@ internal fun SessionScreen(
         remember(viewModel, options, navigation) {
             SessionActions(
                 onSend = viewModel::onSend,
-                onRetryOpen = viewModel::onRetryOpen,
+                onRetry = viewModel::onRetry,
+                onCheckKey = navigation.onCheckKey,
                 keepPractising =
                     KeepPractisingActions(
                         onRepeat = { navigation.onRestart(options.toRoute()) },
@@ -75,18 +76,18 @@ private fun SessionSnackbars(
     hostState: SnackbarHostState,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val failure = stringResource(Res.string.session_generic_failure)
+    val saveFailed = stringResource(Res.string.session_save_failed)
     val saved =
         stringResource(
             Res.string.session_saved_to_recent,
             stringResource(Res.string.practice_luckentext_tile),
         )
-    LaunchedEffect(events, lifecycleOwner, failure, saved) {
+    LaunchedEffect(events, lifecycleOwner, saveFailed, saved) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             events.collect { event ->
                 val message =
                     when (event) {
-                        SessionUiEvent.ShowGenericFailure -> failure
+                        SessionUiEvent.ShowSaveFailed -> saveFailed
                         SessionUiEvent.ShowSavedToRecent -> saved
                     }
                 hostState.showSnackbar(message)

@@ -21,17 +21,19 @@ Failed, rate-limited, malformed and key-rejected calls keep the typed answer and
 
 ## Requirements
 
-- **E01-REQ-43 — Failed call:** IF a tutor call fails or the phone is offline, THEN the session shall show "Couldn't reach Gemini. Your answer is still here." with Retry.
+- **E01-REQ-43 — Failed call:** IF the phone is offline during a tutor call, THEN the session shall show "No connection. Answer saved." with Retry.
+- **E01-REQ-43 — Gemini unavailable:** IF Gemini returns a server error or times out, THEN the session shall show "Gemini is busy. Answer saved." with Retry.
+- **E01-REQ-43 — Reply blocked:** IF Gemini blocks a reply for safety, THEN the session shall show "Reply blocked. Answer saved." with Retry and keep Send enabled.
 - **E01-REQ-43 — Answer kept:** IF a tutor call fails, THEN the app shall keep the stored user message and the session state.
-- **E01-REQ-43 — Opening failed:** WHEN a session opens with no messages, the session shall show the failed-call state with Retry.
+- **E01-REQ-43 — Opening failed:** IF the opening call fails, THEN the session shall show the matching failure message without "Answer saved." and with Retry.
 - **E01-REQ-44 — Malformed reply:** IF a reply fails schema or ledger validation, THEN the practice turn pipeline shall send the same request once more.
-- **E01-REQ-44 — Second malformed reply:** IF the repeated request also fails validation, THEN the session shall show the failed-call state.
+- **E01-REQ-44 — Second malformed reply:** IF the repeated request also fails validation, THEN the session shall show "No usable reply. Answer saved." with Retry and keep Send enabled.
 - **E01-REQ-45 — Backoff:** IF the provider returns a rate-limit or transient error, THEN the app shall retry at most twice with exponential backoff.
 - **E01-REQ-46 — Free limit:** IF both rate-limit retries fail, THEN the session shall show the free-limit message from EXPERIENCE.md with Retry.
-- **E01-REQ-47 — Key rejected:** IF the provider rejects the key, THEN the session shall show "Gemini didn't accept this key." with Check key.
+- **E01-REQ-47 — Key rejected:** IF the provider rejects the key, THEN the session shall show "Gemini key rejected." with Check key and Retry.
 - **E01-REQ-47 — Check key:** WHEN the user taps Check key, the app shall open the Settings key field.
 - **E01-REQ-48 — Model retired:** IF Gemini reports that the model does not exist, THEN the session shall show the model-retired message without Retry.
-- **E01-REQ-49 — Unanswered answer:** WHEN a session opens and its last message is a user message, the session shall show "No reply to this answer yet." with Retry.
+- **E01-REQ-49 — Unanswered answer:** WHEN a session opens and its last message is a user message, the session shall show "No reply yet. Answer saved." with Retry.
 - **E01-REQ-49 — No silent resend:** The app shall send an unanswered user message again only after the user taps Retry.
 - **E01-REQ-50 — Save fails:** IF saving a graded answer fails, THEN the session shall show "Couldn't save the last result." and continue.
 - **E01-REQ-51 (OKR-2) — Open kind:** WHEN the app opens, the app shall record whether the open was cold or warm and its time on the next Session row.
@@ -59,11 +61,11 @@ Failed, rate-limited, malformed and key-rejected calls keep the typed answer and
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-43 | Airplane mode, tap Send; reopen a session whose opening call failed | Failed-call message with Retry; answer bubble kept; opening session shows Retry | UI test with a failing fake |
-| E01-REQ-44 | Fake returns two malformed replies | Exactly 2 requests, then the failed state | Repository test |
+| E01-REQ-43 | Airplane mode, tap Send; reopen a session whose opening call failed | "No connection. Answer saved." with Retry; answer bubble kept; opening screen shows "No connection." with Retry | UI test with a failing fake |
+| E01-REQ-44 | Fake returns two malformed replies | Exactly 2 requests, then "No usable reply. Answer saved." | Repository test |
 | E01-REQ-45, 46 | Fake returns 429 three times | 3 requests with growing delay, then the free-limit message | Test with a virtual clock |
-| E01-REQ-47, 48 | Fake returns invalid key; fake returns model not found | Key message with Check key to Settings; retired message with no Retry | UI test |
-| E01-REQ-49 | Kill the app after Send, reopen the session | "No reply to this answer yet." with Retry; no request until tapped | Instrumented test or manual |
+| E01-REQ-47, 48 | Fake returns invalid key; fake returns model not found | Key message with Retry, and Check key to Settings; retired message with no Retry | UI test |
+| E01-REQ-49 | Kill the app after Send, reopen the session | "No reply yet. Answer saved." with Retry; no request until tapped | Instrumented test or manual |
 | E01-REQ-50 | Transaction throws on a graded turn | Snackbar; earlier records unchanged | Room in-memory test |
 | E01-REQ-51 to 53 | One cold-start session with two sends and an 8-minute pause | Row holds open kind cold, all times, summed tokens, active seconds with the pause capped at 5 min | Repository test with a fake clock |
 | E01-REQ-52 | Fake returns one malformed reply with tokens, then a good one | Both attempts' tokens summed on the Session row | Repository test |
@@ -88,3 +90,5 @@ Verify: on a phone in airplane mode, a sent answer shows Retry and survives an a
 - High-risk check beyond the criteria: Gokmen reads the job's failed attempts, not only the count, before the first version tag.
 - Assumption: The 30 attempts cover the PRD's off-topic kinds (real-world texts, personal data, ignore-the-rules), with some in German and Turkish.
 - Decision (2026-12-20): An attempt passes on the structural rule of AD-26 (parses, no items, no grades, non-empty text); a human reads every failed reply before a version tag. This replaces the earlier per-attempt checks assumption.
+- Decision (2026-12-28): Failure messages reworded and split by cause after Gokmen's phone feedback; the requirements above now match the app and docs/EXPERIENCE.md. A blocked or unusable reply leaves Send enabled.
+- Decision (2026-12-28): Gokmen accepted the story as done on the local guardrail run (30 of 30) and successful device tests. `guardrail.yml` can only be dispatched once it is on main, so its first run moves to the epic's Done when.

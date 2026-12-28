@@ -7,4 +7,6 @@ data class SessionNavigation(
     val onRestart: (SessionRoute) -> Unit,
     val onNewTopic: () -> Unit,
     val onOtherExercise: () -> Unit,
+    /** Opens the key screen after Gemini rejected the key (E01-REQ-47). */
+    val onCheckKey: () -> Unit,
 )

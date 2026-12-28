@@ -1,8 +1,11 @@
 package com.gokova.deutschquest.core.ai.gemini
 
+import com.gokova.deutschquest.core.ai.domain.TokenUsage
 import com.gokova.deutschquest.core.ai.domain.TutorError
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.header
@@ -76,7 +79,7 @@ internal class GeminiTransport(
             } catch (expectedFailure: Exception) {
                 val trace = TutorAttemptTrace(attempt, null, expectedFailure.toString())
                 attemptListener.onAttempt(trace)
-                return AttemptOutcome.Failure(TutorError.Network, retryable = true)
+                return AttemptOutcome.Failure(expectedFailure.toTutorError(), retryable = true)
             }
         return handleResponse(response, attempt, parse)
     }
@@ -143,11 +146,11 @@ internal class GeminiTransport(
         if (response.promptFeedback?.blockReason != null ||
             finishReason in BLOCKED_FINISH_REASONS
         ) {
-            return AttemptOutcome.Failure(TutorError.Blocked, retryable = false)
+            return AttemptOutcome.Failure(TutorError.Blocked, false, response.tokenUsage())
         }
         val reply = response.replyText()?.let { parse(it, response) }
         return if (reply == null) {
-            AttemptOutcome.Failure(TutorError.Malformed, retryable = false)
+            AttemptOutcome.Failure(TutorError.Malformed, false, response.tokenUsage())
         } else {
             AttemptOutcome.Success(reply)
         }
@@ -178,7 +181,7 @@ internal class GeminiTransport(
                 rejectedKey -> TutorError.InvalidKey
             status == HTTP_TOO_MANY_REQUESTS -> TutorError.RateLimited
             status == HTTP_NOT_FOUND -> TutorError.ModelRetired
-            status == HTTP_REQUEST_TIMEOUT || status >= HTTP_SERVER_ERROR -> TutorError.Network
+            status == HTTP_REQUEST_TIMEOUT || status >= HTTP_SERVER_ERROR -> TutorError.Unavailable
             else -> TutorError.Malformed
         }
     }
@@ -198,6 +201,14 @@ internal class GeminiTransport(
     }
 }
 
+/** A connection that was made and then timed out is Gemini's fault, not a missing network. */
+private fun Exception.toTutorError(): TutorError =
+    if (this is HttpRequestTimeoutException || this is SocketTimeoutException) {
+        TutorError.Unavailable
+    } else {
+        TutorError.Network
+    }
+
 internal sealed interface AttemptOutcome<out T> {
     data class Success<T>(
         val reply: T,
@@ -206,5 +217,6 @@ internal sealed interface AttemptOutcome<out T> {
     data class Failure(
         val error: TutorError,
         val retryable: Boolean,
+        val usage: TokenUsage? = null,
     ) : AttemptOutcome<Nothing>
 }

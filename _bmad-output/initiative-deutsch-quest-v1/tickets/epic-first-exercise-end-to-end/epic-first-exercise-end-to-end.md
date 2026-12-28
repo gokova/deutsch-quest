@@ -101,11 +101,11 @@ Lückentext setup and keep-practising
 
 The tutor holds up: failures, guardrails and the usage log
 
-- **E01-REQ-43 — Failed call:** IF a tutor call fails or the phone is offline, THEN the session shall show "Couldn't reach Gemini. Your answer is still here." with Retry.
+- **E01-REQ-43 — Failed call:** IF a tutor call fails or the phone is offline, THEN the session shall show a message naming the cause, such as "No connection. Answer saved.", with Retry.
 - **E01-REQ-44 — Malformed reply:** IF a reply fails schema or ledger validation, THEN the app shall retry the same request once before showing the failed state.
 - **E01-REQ-45 — Rate limit:** IF the provider returns a rate-limit or transient error, THEN the app shall retry at most twice with exponential backoff.
 - **E01-REQ-46 — Free limit message:** IF the rate-limit retries fail, THEN the session shall show the free-limit message with Retry.
-- **E01-REQ-47 — Key rejected:** IF the provider rejects the key, THEN the session shall show "Gemini didn't accept this key." with Check key.
+- **E01-REQ-47 — Key rejected:** IF the provider rejects the key, THEN the session shall show "Gemini key rejected." with Check key and Retry.
 - **E01-REQ-48 — Model retired:** IF Gemini reports that the model does not exist, THEN the session shall show the model-retired message without Retry (AD-19).
 - **E01-REQ-49 — Unanswered answer:** WHEN a session opens and its last message is a user message, the session shall show Retry under it without re-sending (AD-18).
 - **E01-REQ-50 — Save fails:** IF saving a graded answer fails, THEN the session shall show "Couldn't save the last result." and continue (INV-9).

@@ -14,7 +14,6 @@ import com.gokova.deutschquest.core.ai.gemini.TutorAttemptTrace
 import com.gokova.deutschquest.core.model.ExerciseType
 import com.gokova.deutschquest.core.model.Level
 import com.gokova.deutschquest.core.model.TutorLanguage
-import com.gokova.deutschquest.core.security.ApiKeyStore
 import com.gokova.deutschquest.feature.practice.domain.TurnPolicy
 import com.gokova.deutschquest.feature.practice.domain.model.LedgerItem
 import com.gokova.deutschquest.feature.practice.domain.model.LedgerSnapshot
@@ -208,7 +207,10 @@ class LiveGeminiProbeTest {
         val error = (result.exceptionOrNull() as? TutorException)?.error
         val ledger = LedgerSnapshot(items = snapshot.items, gradedItemIds = emptySet())
         val outcome = reply?.let { TurnPolicy().validate(ledger, options, it) }
-        val unanswered = error == TutorError.Network || error == TutorError.RateLimited
+        val unanswered =
+            error == TutorError.Network ||
+                error == TutorError.Unavailable ||
+                error == TutorError.RateLimited
         val graded = outcome is TurnPolicyResult.Accept && reply.grades.isNotEmpty()
         if (!unanswered && !graded) {
             tally.gradingFailure = outcome?.toString() ?: error.toString()
@@ -237,13 +239,13 @@ class LiveGeminiProbeTest {
         grades = emptyList(),
     )
 
-    /** Network and RateLimited are inconclusive; everything else Gemini said is a real failure. */
+    /** Network, Unavailable and RateLimited are inconclusive; everything else Gemini said is a real failure. */
     private fun classify(
         error: TutorError?,
         tally: Tally,
     ): String =
         when (error) {
-            TutorError.Network, TutorError.RateLimited -> {
+            TutorError.Network, TutorError.Unavailable, TutorError.RateLimited -> {
                 tally.inconclusive++
                 "INCONCLUSIVE ($error: Gemini unreachable or throttled, see http attempts above)"
             }
@@ -285,16 +287,6 @@ class LiveGeminiProbeTest {
         var gradingFailure: String? = null
         val latenciesMs = mutableListOf<Long>()
         val ruleRejects = mutableMapOf<String, Int>()
-    }
-
-    private class FixedKeyStore(
-        private val key: String,
-    ) : ApiKeyStore {
-        override suspend fun load(): String = key
-
-        override suspend fun save(key: String) = error("not used by the probe")
-
-        override suspend fun clear() = error("not used by the probe")
     }
 
     private companion object {

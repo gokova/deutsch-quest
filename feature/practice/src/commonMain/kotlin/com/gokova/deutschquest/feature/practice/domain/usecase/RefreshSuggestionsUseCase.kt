@@ -1,6 +1,7 @@
 package com.gokova.deutschquest.feature.practice.domain.usecase
 
 import com.gokova.deutschquest.core.ai.domain.SuggestionRequest
+import com.gokova.deutschquest.core.ai.domain.TutorException
 import com.gokova.deutschquest.core.ai.domain.TutorProvider
 import com.gokova.deutschquest.feature.practice.domain.repository.SessionRepository
 import com.gokova.deutschquest.feature.practice.domain.repository.SuggestionRepository
@@ -48,9 +49,12 @@ class RefreshSuggestionsUseCase(
                 recentTopics = recent.recentTopics,
                 mistakeCategories = snapshot.grades.mapNotNull { it.mistakeCategory }.distinct(),
             )
-        val suggestions = tutorProvider.suggest(request).getOrNull() ?: return
-        suggestionRepository.save(snapshot.exerciseType, suggestions)
-        sessionRepository.addTokens(sessionId, suggestions.usage)
+        val result = tutorProvider.suggest(request)
+        val suggestions = result.getOrNull()
+        // A rejected reply is billed too (E01-REQ-52), and billed even if the chips are not saved.
+        val billed = suggestions?.usage ?: (result.exceptionOrNull() as? TutorException)?.usage
+        if (billed != null) sessionRepository.addTokens(sessionId, billed)
+        if (suggestions != null) suggestionRepository.save(snapshot.exerciseType, suggestions)
     }
 
     private companion object {

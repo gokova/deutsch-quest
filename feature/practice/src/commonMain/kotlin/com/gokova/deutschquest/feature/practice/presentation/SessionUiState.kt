@@ -4,12 +4,13 @@ import com.gokova.deutschquest.core.model.Level
 import com.gokova.deutschquest.core.model.MistakeCategory
 
 /**
- * One screen state per AD-27's generic failure handling; never a place to store a one-time event.
+ * One state per screen; never a place to store a one-time event.
  */
 sealed interface SessionUiState {
     data object Opening : SessionUiState
 
-    data object OpenFailed : SessionUiState
+    /** A null [failure] means the session could not be saved or read. */
+    data class OpenFailed(val failure: SessionFailure? = null) : SessionUiState
 
     data class Content(
         val pinnedText: String,
@@ -17,6 +18,10 @@ sealed interface SessionUiState {
         val isSending: Boolean,
         val isFinished: Boolean,
         val summary: SessionSummaryUi?,
+        /** Shown under the last answer; most kinds keep Send disabled while set. */
+        val failure: SessionFailure? = null,
+        /** An answer that could not be stored goes back into the composer. */
+        val unsentAnswer: String? = null,
     ) : SessionUiState
 }
 

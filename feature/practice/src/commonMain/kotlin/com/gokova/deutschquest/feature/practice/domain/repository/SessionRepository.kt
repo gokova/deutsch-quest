@@ -5,6 +5,7 @@ import com.gokova.deutschquest.core.ai.domain.SessionOptions
 import com.gokova.deutschquest.core.ai.domain.TokenUsage
 import com.gokova.deutschquest.core.ai.domain.TutorReply
 import com.gokova.deutschquest.core.model.ExerciseType
+import com.gokova.deutschquest.feature.practice.domain.model.AppOpen
 import com.gokova.deutschquest.core.model.TutorLanguage
 import com.gokova.deutschquest.feature.practice.domain.model.CreatedSession
 import com.gokova.deutschquest.feature.practice.domain.model.SessionSnapshot
@@ -19,12 +20,18 @@ interface SessionRepository {
         exerciseType: ExerciseType,
         options: SessionOptions,
         tutorLanguage: TutorLanguage,
-        openKind: String,
+        open: AppOpen?,
         now: Long,
     ): CreatedSession
 
     /** Marks the session LEFT if it is still ACTIVE (E01-REQ-38). */
     suspend fun leaveSession(
+        sessionId: Long,
+        now: Long,
+    )
+
+    /** Adds the time since the last user action to the active seconds (AD-14). */
+    suspend fun recordUserAction(
         sessionId: Long,
         now: Long,
     )

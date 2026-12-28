@@ -280,7 +280,8 @@ class PlayTurnUseCaseTest {
                     TutorError.RateLimited to TurnFailure.RATE_LIMITED,
                     TutorError.InvalidKey to TurnFailure.INVALID_KEY,
                     TutorError.ModelRetired to TurnFailure.MODEL_RETIRED,
-                    TutorError.Blocked to TurnFailure.MALFORMED,
+                    TutorError.Blocked to TurnFailure.BLOCKED,
+                    TutorError.Unavailable to TurnFailure.UNAVAILABLE,
                 )
             for ((error, expected) in cases) {
                 val p = FakeTutorProvider(mutableListOf(Result.failure(TutorException(error))))
@@ -328,5 +329,50 @@ class PlayTurnUseCaseTest {
                     .text
             assertTrue(tutorTurn.contains("Item ids still open: 2."))
             assertTrue(tutorTurn.contains("Item ids already graded: 1."))
+        }
+
+    @Test
+    fun invoke_addsTheTokensOfEveryAttemptThatCommittedNothing() =
+        runTest {
+            val repository = FakeSessionRepository(options)
+            val billed = TutorException(TutorError.Malformed, TokenUsage(3, 4))
+            val provider =
+                FakeTutorProvider(
+                    mutableListOf(Result.failure(billed), Result.success(openingReply(count = 1))),
+                )
+            val useCase = PlayTurnUseCase(repository, provider, TurnPolicy(), FakePracticeClock())
+
+            val outcome = useCase(1L, answer = null)
+
+            assertEquals(TurnOutcome.Failed(TurnFailure.MALFORMED), outcome)
+            assertEquals(listOf(TokenUsage(3, 4), TokenUsage(10, 20)), repository.addedTokens)
+        }
+
+    @Test
+    fun invoke_addsTheTokensOfAReplyThatCouldNotBeSaved() =
+        runTest {
+            val repository = FakeSessionRepository(options, failApplyTutorTurn = true)
+            val provider = FakeTutorProvider(mutableListOf(Result.success(openingReply())))
+            val useCase = PlayTurnUseCase(repository, provider, TurnPolicy(), FakePracticeClock())
+
+            useCase(1L, answer = null)
+
+            assertEquals(listOf(TokenUsage(10, 20)), repository.addedTokens)
+        }
+
+    @Test
+    fun invoke_recordsAUserAction_onRetryAndOnAnAlreadyStoredAnswer() =
+        runTest {
+            val repository = FakeSessionRepository(options)
+            val failure = Result.failure<TutorReply>(TutorException(TutorError.Network))
+            val provider = FakeTutorProvider(mutableListOf(failure, failure, failure))
+            val useCase = PlayTurnUseCase(repository, provider, TurnPolicy(), FakePracticeClock())
+
+            useCase(1L, answer = "my answer")
+            assertEquals(0, repository.recordedActions)
+            useCase(1L, answer = null)
+            useCase(1L, answer = "my answer")
+
+            assertEquals(2, repository.recordedActions)
         }
 }

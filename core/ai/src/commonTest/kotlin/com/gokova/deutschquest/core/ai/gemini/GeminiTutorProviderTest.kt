@@ -1,5 +1,6 @@
 package com.gokova.deutschquest.core.ai.gemini
 
+import com.gokova.deutschquest.core.ai.domain.TokenUsage
 import com.gokova.deutschquest.core.ai.domain.SuggestionRequest
 import com.gokova.deutschquest.core.ai.domain.PracticeData
 import com.gokova.deutschquest.core.ai.domain.PracticeMode
@@ -17,6 +18,7 @@ import com.gokova.deutschquest.core.model.MistakeCategory
 import com.gokova.deutschquest.core.model.TutorLanguage
 import com.gokova.deutschquest.core.model.WordClass
 import com.gokova.deutschquest.core.security.ApiKeyStore
+import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -27,6 +29,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -673,7 +676,7 @@ class GeminiTutorProviderTest {
                     json("{}", HttpStatusCode.RequestTimeout)
                 }
             assertEquals(
-                TutorError.Network,
+                TutorError.Unavailable,
                 (
                     GeminiTutorProvider(
                         FakeApiKeyStore(),
@@ -690,7 +693,7 @@ class GeminiTutorProviderTest {
                     json("{}", HttpStatusCode.ServiceUnavailable)
                 }
             assertEquals(
-                TutorError.Network,
+                TutorError.Unavailable,
                 (
                     GeminiTutorProvider(
                         FakeApiKeyStore(),
@@ -699,6 +702,17 @@ class GeminiTutorProviderTest {
                 ).error,
             )
             assertEquals(3, serverCalls)
+        }
+
+    @Test
+    fun reply_reportsATimedOutConnectionAsUnavailable() =
+        runTest {
+            val slow = MockEngine { throw SocketTimeoutException("slow") }
+
+            val result = GeminiTutorProvider(FakeApiKeyStore(), engine = slow).reply(request())
+
+            val failure = result.exceptionOrNull() as TutorException
+            assertEquals(TutorError.Unavailable, failure.error)
         }
 
     @Test
@@ -791,5 +805,48 @@ class GeminiTutorProviderTest {
             val parsed = Json.parseToJsonElement(bodyText).jsonObject
             val parts = parsed["contents"]!!.jsonArray[1].jsonObject["parts"]!!.jsonArray
             assertEquals("", parts[0].jsonObject["text"]!!.jsonPrimitive.content)
+        }
+
+    @Test
+    fun aBilledReplyThatFails_carriesItsTokenUsage() =
+        runTest {
+            val engine = MockEngine { respond(geminiEnvelope("not the schema")) }
+
+            val result = GeminiTutorProvider(FakeApiKeyStore(), engine = engine).reply(request())
+
+            val failure = result.exceptionOrNull() as TutorException
+            assertEquals(TutorError.Malformed, failure.error)
+            assertEquals(TokenUsage(100, 60), failure.usage)
+        }
+
+    @Test
+    fun aBilledBlockedReply_carriesItsTokenUsage() =
+        runTest {
+            val blocked =
+                """{"promptFeedback":{"blockReason":"SAFETY"},""" +
+                    """"usageMetadata":{"promptTokenCount":100}}"""
+            val engine = MockEngine { respond(blocked) }
+
+            val result = GeminiTutorProvider(FakeApiKeyStore(), engine = engine).reply(request())
+
+            val failure = result.exceptionOrNull() as TutorException
+            assertEquals(TutorError.Blocked, failure.error)
+            assertEquals(TokenUsage(100, 0), failure.usage)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun rateLimitRetries_waitLongerEachTime() =
+        runTest {
+            val times = mutableListOf<Long>()
+            val engine =
+                MockEngine {
+                    times.add(testScheduler.currentTime)
+                    respond(content = "{}", status = HttpStatusCode.TooManyRequests)
+                }
+
+            GeminiTutorProvider(FakeApiKeyStore(), engine = engine).reply(request())
+
+            assertEquals(listOf(500L, 1000L), times.zipWithNext { a, b -> b - a })
         }
 }

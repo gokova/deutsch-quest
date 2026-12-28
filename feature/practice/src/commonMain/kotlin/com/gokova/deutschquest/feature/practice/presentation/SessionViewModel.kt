@@ -1,16 +1,20 @@
 package com.gokova.deutschquest.feature.practice.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gokova.deutschquest.core.model.ExerciseType
 import com.gokova.deutschquest.core.ai.domain.SessionOptions
 import com.gokova.deutschquest.feature.practice.domain.model.DEFAULT_SESSION_OPTIONS
+import com.gokova.deutschquest.feature.practice.domain.model.SessionStatus
+import com.gokova.deutschquest.feature.practice.domain.model.TurnFailure
 import com.gokova.deutschquest.feature.practice.domain.model.TurnOutcome
 import com.gokova.deutschquest.feature.practice.domain.usecase.GetSessionSnapshotUseCase
 import com.gokova.deutschquest.feature.practice.domain.usecase.LeaveSessionUseCase
 import com.gokova.deutschquest.feature.practice.domain.usecase.RefreshSuggestionsUseCase
 import com.gokova.deutschquest.feature.practice.domain.usecase.PlayTurnUseCase
 import com.gokova.deutschquest.feature.practice.domain.usecase.StartSessionUseCase
+import com.gokova.deutschquest.feature.practice.domain.usecase.orNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -25,13 +29,17 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** One [SessionUiState] per AD-27; `PlayTurnUseCase` is the only tutor call this ever makes. */
+/**
+ * One [SessionUiState]; `PlayTurnUseCase` is the only tutor call this ever makes. The session id
+ * is saved, so a system kill restores the same session instead of opening a new one.
+ */
 class SessionViewModel(
     private val startSession: StartSessionUseCase,
     private val playTurn: PlayTurnUseCase,
     private val getSessionSnapshot: GetSessionSnapshotUseCase,
     private val leaveSession: LeaveSessionUseCase,
     private val refreshSuggestions: RefreshSuggestionsUseCase,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<SessionUiState>(SessionUiState.Opening)
     val uiState: StateFlow<SessionUiState> = _uiState.asStateFlow()
@@ -39,28 +47,58 @@ class SessionViewModel(
     private val _events = Channel<SessionUiEvent>(Channel.BUFFERED)
     val events: Flow<SessionUiEvent> = _events.receiveAsFlow()
 
-    private var sessionId: Long? = null
+    private var sessionId: Long?
+        get() = savedState[SESSION_ID_KEY]
+        set(value) {
+            savedState[SESSION_ID_KEY] = value
+        }
     private var cleared = false
     private var options: SessionOptions = DEFAULT_SESSION_OPTIONS
     private var turnJob: Job? = null
-    private var preSendContent: SessionUiState.Content? = null
+    private var pendingSend: PendingSend? = null
 
     /** Opens the session once: the screen calls this again after a rotation, which does nothing. */
     fun start(options: SessionOptions) {
         if (turnJob != null) return
         this.options = options
-        launchTurn { openSession() }
+        launchTurn { if (sessionId == null) openSession() else restoreSession() }
     }
 
-    fun onRetryOpen() {
-        if (_uiState.value != SessionUiState.OpenFailed) return
-        _uiState.value = SessionUiState.Opening
-        launchTurn {
-            val existing = sessionId?.let { getSessionSnapshot(it) }
-            if (existing != null && existing.items.isNotEmpty()) {
-                _uiState.value = existing.toContent()
-            } else {
+    /** Opens the exercise again, or asks once more for the reply to the stored answer. */
+    fun onRetry() {
+        val current = _uiState.value
+        if (current is SessionUiState.OpenFailed) {
+            _uiState.value = SessionUiState.Opening
+            launchTurn { retryOpen() }
+            return
+        }
+        val id = sessionId
+        if (id != null && current is SessionUiState.Content && current.failure != null) {
+            pendingSend = PendingSend(current, answer = null)
+            _uiState.value = current.copy(isSending = true, failure = null, unsentAnswer = null)
+            launchTurn { applyOutcome(id, playTurn(id, answer = null)) }
+        }
+    }
+
+    private suspend fun retryOpen() {
+        val id = sessionId
+        if (id == null) {
+            openSession()
+            return
+        }
+        val existing = getSessionSnapshot(id)
+        when {
+            existing == null || existing.status == SessionStatus.LEFT -> {
+                sessionId = null
                 openSession()
+            }
+            else -> {
+                startSession.resume(existing.id)
+                if (existing.items.isNotEmpty()) {
+                    _uiState.value = existing.toContent()
+                } else {
+                    openSession()
+                }
             }
         }
     }
@@ -68,11 +106,37 @@ class SessionViewModel(
     fun onSend(answer: String) {
         val id = sessionId
         val current = _uiState.value as? SessionUiState.Content
-        val canSend = current != null && !current.isSending && !current.isFinished
+        val canSend =
+            current != null &&
+                !current.isSending &&
+                !current.isFinished &&
+                current.failure?.blocksSend != true
         if (id != null && canSend && answer.isNotBlank()) {
-            preSendContent = current
+            pendingSend = PendingSend(current, answer)
             _uiState.value = current.withPendingAnswer(answer)
             launchTurn { applyOutcome(id, playTurn(id, answer)) }
+        }
+    }
+
+    /** After a system kill: shows what is stored and calls nobody until Retry (AD-18). */
+    private suspend fun restoreSession() {
+        // A failed read throws: the id is kept and Retry reads again.
+        val snapshot = sessionId?.let { getSessionSnapshot(it) }
+        when {
+            // Left or gone: this screen starts over.
+            snapshot == null || snapshot.status == SessionStatus.LEFT -> {
+                sessionId = null
+                openSession()
+            }
+            else -> {
+                startSession.resume(snapshot.id)
+                _uiState.value =
+                    if (snapshot.messages.isEmpty()) {
+                        SessionUiState.OpenFailed(SessionFailure.NO_REPLY)
+                    } else {
+                        snapshot.toContent()
+                    }
+            }
         }
     }
 
@@ -83,27 +147,26 @@ class SessionViewModel(
     }
 
     private suspend fun openSession() {
-        val id = sessionId ?: createSession()
+        val id =
+            sessionId ?: run {
+                val callerContext = currentCoroutineContext()
+                if (cleared || !callerContext.isActive) throw CancellationException("Session left")
+                val created =
+                    withContext(NonCancellable) {
+                        startSession(ExerciseType.LUECKENTEXT, options)
+                    }
+                if (cleared || !callerContext.isActive) {
+                    leaveSession(created.id)
+                    throw CancellationException("Session left")
+                }
+                sessionId = created.id
+                if (created.leftAnother) _events.send(SessionUiEvent.ShowSavedToRecent)
+                created.id
+            }
         applyOutcome(id, playTurn(id, answer = null))
     }
 
-    private suspend fun createSession(): Long {
-        val callerContext = currentCoroutineContext()
-        if (cleared || !callerContext.isActive) throw CancellationException("Session left")
-        val created =
-            withContext(NonCancellable) {
-                startSession(ExerciseType.LUECKENTEXT, options, OPEN_KIND_COLD)
-            }
-        if (cleared || !callerContext.isActive) {
-            leaveSession(created.id)
-            throw CancellationException("Session left")
-        }
-        sessionId = created.id
-        if (created.leftAnother) _events.send(SessionUiEvent.ShowSavedToRecent)
-        return created.id
-    }
-
-    /** A thrown database or key-store error ends as the same generic failure, never a crash. */
+    /** A thrown database or key-store error ends as a failed save, never a crash. */
     private fun launchTurn(turn: suspend () -> Unit) {
         turnJob =
             viewModelScope.launch {
@@ -112,7 +175,7 @@ class SessionViewModel(
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (_: Exception) {
-                    onFailure()
+                    onFailure(TurnFailure.SAVE_FAILED)
                 }
             }
     }
@@ -123,39 +186,61 @@ class SessionViewModel(
     ) {
         when (outcome) {
             TurnOutcome.Applied -> {
-                val snapshot = getSessionSnapshot(sessionId) ?: return onFailure()
-                preSendContent = null
+                // The turn is stored: a failed read below must not hand the answer back.
+                pendingSend = null
+                val snapshot =
+                    getSessionSnapshot(sessionId) ?: return onFailure(TurnFailure.SAVE_FAILED)
                 _uiState.value = snapshot.toContent()
                 if (snapshot.isFinished) refreshSuggestions(sessionId)
             }
-            is TurnOutcome.Failed -> onFailure()
+            is TurnOutcome.Failed -> onFailure(outcome.kind)
         }
     }
 
-    /** AD-27: stop the indicator, enable Send, one generic snackbar; Opening becomes OpenFailed. */
-    private suspend fun onFailure() {
+    /** Shows what is really stored; an answer that was not stored goes back to the composer. */
+    private suspend fun onFailure(kind: TurnFailure) {
         val current = _uiState.value
-        if (current is SessionUiState.Content) {
-            // Show what is really stored: the answer survives a failed tutor call.
-            val fallback = (preSendContent ?: current).copy(isSending = false)
-            _uiState.value = storedContent() ?: fallback
-            preSendContent = null
-            _events.send(SessionUiEvent.ShowGenericFailure)
+        val send = pendingSend
+        pendingSend = null
+        val stored =
+            if (current is SessionUiState.Content) {
+                sessionId?.let { getSessionSnapshot.orNull(it) }?.toContent()
+            } else {
+                null
+            }
+        // With no send and no read, a stored turn is unreadable: Retry on OpenFailed reads again.
+        if (current is SessionUiState.Content && (send != null || stored != null)) {
+            val unsent = send?.answer?.takeIf { stored?.endsWithAnswer(it) != true }
+            // A stored reply that only could not be read back is not a missing reply.
+            val answered = stored != null && stored.failure == null
+            _uiState.value =
+                (stored ?: send?.before ?: current).afterFailure(
+                    // Nothing new was stored, so what showed before still holds.
+                    failure =
+                        if (unsent != null) {
+                            send.before.failure
+                        } else {
+                            kind.toSessionFailure().takeUnless { answered }
+                        },
+                    unsentAnswer = unsent,
+                )
+            // Only a lost result is worth a snackbar; the opening screen says it itself.
+            val lost = send != null || !answered
+            if (kind == TurnFailure.SAVE_FAILED && lost) _events.send(SessionUiEvent.ShowSaveFailed)
         } else {
-            _uiState.value = SessionUiState.OpenFailed
+            _uiState.value =
+                SessionUiState.OpenFailed(
+                    kind.takeIf { it != TurnFailure.SAVE_FAILED }?.toSessionFailure(),
+                )
         }
     }
 
-    private suspend fun storedContent(): SessionUiState.Content? =
-        try {
-            sessionId?.let { getSessionSnapshot(it) }?.toContent()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            null
-        }
+    private class PendingSend(
+        val before: SessionUiState.Content,
+        val answer: String?,
+    )
 
     private companion object {
-        const val OPEN_KIND_COLD = "COLD"
+        const val SESSION_ID_KEY = "sessionId"
     }
 }

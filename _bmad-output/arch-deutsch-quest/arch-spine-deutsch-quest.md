@@ -257,7 +257,7 @@ flowchart TD
 | Shared enums | `Level` (A1, A2, B1, B2), `MistakeCategory` (the 16 PRD entries), `ExerciseType` (8). Stored by stable string code, never by ordinal |
 | Row IDs | Room auto-increment `Long` for local rows. Exercise item key = session id + the tutor's item id |
 | Time | Instants as UTC epoch milliseconds. Calendar days (practice days, learned rule) use the device time zone through kotlinx-datetime |
-| AI errors | One sealed `TutorError` in `:core:ai`: network, rate limited, invalid key, model retired, malformed reply, blocked. Features map it to UI states |
+| AI errors | One sealed `TutorError` in `:core:ai`: network, unavailable, rate limited, invalid key, model retired, malformed reply, blocked. Features map it to UI states |
 | Logging | Never log the AI key, request headers, request bodies or user answers |
 | Strings | All UI text in Compose resources, in English, German and Turkish (INV-15). Prompt files are English and are not UI strings |
 | Prompt files | One file per exercise plus one tutor-rules file, under `:core:ai` resources |
