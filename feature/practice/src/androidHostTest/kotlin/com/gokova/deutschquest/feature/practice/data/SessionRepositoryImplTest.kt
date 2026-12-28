@@ -1,5 +1,7 @@
 package com.gokova.deutschquest.feature.practice.data
 
+import com.gokova.deutschquest.feature.practice.domain.model.AppOpen
+import com.gokova.deutschquest.feature.practice.domain.model.OpenKind
 import com.gokova.deutschquest.core.ai.domain.Suggestions
 import com.gokova.deutschquest.feature.practice.domain.model.SessionStatus
 import androidx.room3.Room
@@ -83,7 +85,7 @@ class SessionRepositoryImplTest {
                     ExerciseType.LUECKENTEXT,
                     options,
                     TutorLanguage.ENGLISH,
-                    "cold",
+                    AppOpen(OpenKind.COLD, 0L),
                     now = 0L,
                 ).id
 
@@ -112,7 +114,7 @@ class SessionRepositoryImplTest {
                     ExerciseType.LUECKENTEXT,
                     options,
                     TutorLanguage.ENGLISH,
-                    "cold",
+                    AppOpen(OpenKind.COLD, 0L),
                     now = 0L,
                 ).id
             val opening = reply(items = listOf(ReplyItem("1", Level.A1)))
@@ -181,7 +183,7 @@ class SessionRepositoryImplTest {
                     ExerciseType.LUECKENTEXT,
                     multiOptions,
                     TutorLanguage.ENGLISH,
-                    "cold",
+                    AppOpen(OpenKind.COLD, 10L),
                     now = 10L,
                 ).id
             val items = listOf(ReplyItem("1", Level.B1), ReplyItem("2", Level.A2))
@@ -217,11 +219,11 @@ class SessionRepositoryImplTest {
             assertEquals("cloze", snapshot.pinnedText)
             assertEquals("Berlin", session.topic)
             assertEquals("der Tisch, -e\ngehen", session.targetWords)
-            assertEquals("cold", session.openKind)
+            assertEquals("COLD", session.openKind)
             assertEquals(10L, session.openedAt)
             assertEquals(20L, session.firstQuestionAt)
             assertEquals(30L, session.finishedAt)
-            assertEquals(30L, session.lastActionAt)
+            assertEquals(25L, session.lastActionAt)
             assertEquals(2L, session.inputTokens)
             assertEquals(4L, session.outputTokens)
             assertTrue(snapshot.isFinished)
@@ -254,7 +256,7 @@ class SessionRepositoryImplTest {
                         ExerciseType.LUECKENTEXT,
                         options,
                         TutorLanguage.ENGLISH,
-                        "cold",
+                        AppOpen(OpenKind.COLD, openedAt),
                         now = openedAt,
                     ).id
                 val turn =
@@ -277,7 +279,7 @@ class SessionRepositoryImplTest {
                 ExerciseType.LUECKENTEXT,
                 options,
                 TutorLanguage.ENGLISH,
-                "cold",
+                AppOpen(OpenKind.COLD, 25L),
                 now = 25L,
             )
             val current = session("current", 30L)
@@ -309,7 +311,7 @@ class SessionRepositoryImplTest {
                     ExerciseType.LUECKENTEXT,
                     eightOptions,
                     TutorLanguage.ENGLISH,
-                    "cold",
+                    AppOpen(OpenKind.COLD, 100L),
                     now = 100L,
                 ).id
             val items = (1..8).map { ReplyItem(it.toString(), Level.A1) }
@@ -437,8 +439,74 @@ class SessionRepositoryImplTest {
         ExerciseType.LUECKENTEXT,
         options,
         TutorLanguage.ENGLISH,
-        "cold",
+        AppOpen(OpenKind.COLD, now),
         now,
     )
 
+    @Test
+    fun aColdSession_countsActiveTimeBetweenUserActions_cappedAtFiveMinutes() =
+        runTest {
+            val database = newDatabase()
+            val repository = SessionRepositoryImpl(database)
+            val id =
+                repository
+                    .createSession(
+                        ExerciseType.LUECKENTEXT,
+                        options,
+                        TutorLanguage.ENGLISH,
+                        AppOpen(OpenKind.COLD, 500L),
+                        now = 1_000L,
+                    ).id
+            val opening = reply(items = listOf(ReplyItem("1", Level.A1)))
+            repository.applyTutorTurn(
+                id,
+                opening,
+                TurnChanges(opening.items, emptyList(), finished = false),
+                now = 20_000L,
+            )
+
+            repository.storeUserMessage(id, "first", now = 61_000L)
+            repository.storeUserMessage(id, "second", now = 541_000L)
+            repository.leaveSession(id, now = 551_000L)
+
+            val session = requireNotNull(database.sessionDao().get(id))
+            assertEquals("COLD", session.openKind)
+            assertEquals(500L, session.openedAt)
+            assertEquals(60L + 300L + 10L, session.activeSeconds)
+        }
+
+    @Test
+    fun aSessionNoAppOpenLedTo_hasNoOpenKind() =
+        runTest {
+            val database = newDatabase()
+
+            val id =
+                SessionRepositoryImpl(database)
+                    .createSession(
+                        ExerciseType.LUECKENTEXT,
+                        options,
+                        TutorLanguage.ENGLISH,
+                        open = null,
+                        now = 7L,
+                    ).id
+
+            val session = requireNotNull(database.sessionDao().get(id))
+            assertEquals("", session.openKind)
+            assertEquals(7L, session.openedAt)
+        }
+
+    @Test
+    fun createSession_addsNoActiveSecondsToTheSessionItCloses() =
+        runTest {
+            val database = newDatabase()
+            val repository = SessionRepositoryImpl(database)
+            val firstId = create(repository, options, now = 1_000L).id
+
+            val second = create(repository, options, now = 61_000L)
+
+            assertTrue(second.leftAnother)
+            val first = requireNotNull(database.sessionDao().get(firstId))
+            assertEquals("LEFT", first.status)
+            assertEquals(0L, first.activeSeconds)
+        }
 }

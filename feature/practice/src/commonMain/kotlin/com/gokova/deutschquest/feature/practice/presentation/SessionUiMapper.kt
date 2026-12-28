@@ -18,6 +18,11 @@ internal fun SessionSnapshot.toContent(): SessionUiState.Content =
         isSending = false,
         isFinished = isFinished,
         summary = if (isFinished) toSummary() else null,
+        // AD-18: a stored answer with no reply offers Retry and is never resent by itself.
+        failure =
+            SessionFailure.NO_REPLY.takeIf {
+                !isFinished && messages.lastOrNull()?.role == TutorTurnRole.USER
+            },
     )
 
 private fun GradedItemRecord.toRow() =
@@ -54,5 +59,15 @@ private fun SessionSnapshot.toSummary(): SessionSummaryUi {
 internal fun SessionUiState.Content.withPendingAnswer(answer: String): SessionUiState.Content {
     val pending = ChatMessageUi(fromUser = true, text = answer)
     val shown = if (messages.lastOrNull() == pending) messages else messages + pending
-    return copy(messages = shown, isSending = true)
+    return copy(messages = shown, isSending = true, failure = null, unsentAnswer = null)
 }
+
+/** The turn is over without a reply to show; [failure] says why. */
+internal fun SessionUiState.Content.afterFailure(
+    failure: SessionFailure?,
+    unsentAnswer: String?,
+): SessionUiState.Content =
+    copy(isSending = false, failure = failure, unsentAnswer = unsentAnswer)
+
+internal fun SessionUiState.Content.endsWithAnswer(answer: String): Boolean =
+    messages.lastOrNull() == ChatMessageUi(fromUser = true, text = answer)

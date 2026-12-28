@@ -6,6 +6,7 @@ import com.gokova.deutschquest.feature.practice.domain.repository.SuggestionRepo
 
 class FakeSuggestionRepository(
     var stored: Suggestions? = null,
+    var failSave: Boolean = false,
 ) : SuggestionRepository {
     override suspend fun get(exerciseType: ExerciseType): Suggestions? = stored
 
@@ -13,6 +14,7 @@ class FakeSuggestionRepository(
         exerciseType: ExerciseType,
         suggestions: Suggestions,
     ) {
+        if (failSave) error("save failed")
         // As the contract says: an empty list keeps the cached chips.
         stored =
             Suggestions(

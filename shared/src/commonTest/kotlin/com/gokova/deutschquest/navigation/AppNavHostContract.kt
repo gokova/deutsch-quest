@@ -1,5 +1,7 @@
 package com.gokova.deutschquest.navigation
 
+import com.gokova.deutschquest.core.ai.domain.TutorException
+import com.gokova.deutschquest.core.ai.domain.TutorError
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.onNodeWithTag
@@ -66,6 +68,7 @@ internal const val PRACTICE = "Practice"
 internal const val LUECKENTEXT = "Lückentext"
 private const val SETUP_START = "Start"
 private const val OPEN_FAILED = "Could not open the exercise."
+private const val UNREACHABLE = "No connection."
 internal const val TYPED_KEY = "abc123-first-key-1111"
 internal const val ONBOARDING_LANGUAGES_TITLE = "Languages"
 internal const val ONBOARDING_NEXT = "Next"
@@ -462,10 +465,72 @@ abstract class AppNavHostContract {
             waitForOne(hasText("Fill in."))
             onNode(hasSetTextAction()).performTextInput("1: Welt")
             onNodeWithContentDescription("Send").performClick()
-            waitForOne(hasText("Something went wrong. Please try again."))
+            waitForOne(hasText("No connection. Answer saved."))
 
             runOnIdle { navController?.popBackStack() }
             waitForOne(hasText(PRACTICE))
+        }
+
+    @Test
+    fun checkKey_opensTheKeyScreen() =
+        runComposeUiTest {
+            val rejected = Result.failure<TutorReply>(TutorException(TutorError.InvalidKey))
+            showApp(
+                store = FakeApiKeyStore(TYPED_KEY),
+                onboardingDone = true,
+                sessionRepository = FakeSessionRepository(returnNullSnapshot = false),
+                tutorProvider = FakeTutorProvider(queued = mutableListOf(rejected)),
+            )
+            waitForOne(hasText(PRACTICE))
+            startSession()
+            waitForOne(hasText("Check key"))
+
+            onNodeWithText("Check key").performClick()
+
+            waitForOne(hasText(MASKED_INITIAL_KEY, substring = true))
+        }
+
+    @Test
+    fun saveFailure_showsTheSaveFailedSnackbar() =
+        runComposeUiTest {
+            val sessions = FakeSessionRepository(returnNullSnapshot = false)
+            val opening =
+                TutorReply(
+                    text = "Fill in.",
+                    pinned = "Hallo (1)___",
+                    topic = "T",
+                    targetWords = emptyList(),
+                    items = (1..8).map { ReplyItem(it.toString(), Level.A1) },
+                    grades = emptyList(),
+                    words = emptyList(),
+                    usage = TokenUsage(1, 1),
+                )
+            val graded =
+                opening.copy(
+                    text = "Done.",
+                    pinned = "",
+                    items = emptyList(),
+                    grades =
+                        (1..8).map { ReplyGrade(it.toString(), true, null, "a", "a", "why", null) },
+                )
+            showApp(
+                store = FakeApiKeyStore(TYPED_KEY),
+                onboardingDone = true,
+                sessionRepository = sessions,
+                tutorProvider =
+                    FakeTutorProvider(
+                        queued = mutableListOf(Result.success(opening), Result.success(graded)),
+                    ),
+            )
+            waitForOne(hasText(PRACTICE))
+            startSession()
+            waitForOne(hasText("Fill in."))
+
+            sessions.failApplyTutorTurn = true
+            onNode(hasSetTextAction()).performTextInput("1: Welt")
+            onNodeWithContentDescription("Send").performClick()
+
+            waitForOne(hasText("Couldn't save the last result."))
         }
 
     /** Tile, then Start on the setup sheet. */
@@ -486,7 +551,7 @@ abstract class AppNavHostContract {
             )
             waitForOne(hasText(PRACTICE))
             startSession()
-            waitForOne(hasText(OPEN_FAILED))
+            waitForOne(hasText(UNREACHABLE))
 
             onNodeWithContentDescription(SETTINGS_BACK_DESCRIPTION).performClick()
 

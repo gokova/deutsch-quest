@@ -14,7 +14,6 @@
     <string name="session_send_glyph">↑</string>
     <string name="session_summary_title">Session summary</string>
     <string name="session_summary_score">%1$d / %2$d</string>
-    <string name="session_generic_failure">Something went wrong. Please try again.</string>
     <string name="session_typing">The tutor is typing</string>
 
     <string name="grade_glyph_correct">✓</string>
@@ -63,4 +62,19 @@
     <string name="summary_harder">Harder</string>
     <string name="summary_new_topic">New topic</string>
     <string name="summary_other_exercise">Other exercise</string>
+    <string name="session_failed_unreachable">No connection. Answer saved.</string>
+    <string name="session_failed_unreachable_opening">No connection.</string>
+    <string name="session_failed_rejected">No usable reply. Answer saved.</string>
+    <string name="session_failed_rejected_opening">No usable reply.</string>
+    <string name="session_failed_busy">Gemini is busy. Answer saved.</string>
+    <string name="session_failed_busy_opening">Gemini is busy.</string>
+    <string name="session_failed_blocked">Reply blocked. Answer saved.</string>
+    <string name="session_failed_blocked_opening">Reply blocked.</string>
+    <string name="session_failed_rate_limit">Free limit reached. Wait a minute.</string>
+    <string name="session_failed_key">Gemini key rejected.</string>
+    <string name="session_failed_retired">Model retired. Update the app.</string>
+    <string name="session_failed_no_reply">No reply yet. Answer saved.</string>
+    <string name="session_failed_no_reply_opening">No reply yet.</string>
+    <string name="session_check_key">Check key</string>
+    <string name="session_save_failed">Couldn't save the last result.</string>
 </resources>

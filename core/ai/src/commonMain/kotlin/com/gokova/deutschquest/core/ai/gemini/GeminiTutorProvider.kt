@@ -57,7 +57,8 @@ class GeminiTutorProvider(
         val key = loadKey() ?: return Result.failure(TutorException(TutorError.InvalidKey))
         return when (val outcome = transport.send(key, body, parse)) {
             is AttemptOutcome.Success -> Result.success(outcome.reply)
-            is AttemptOutcome.Failure -> Result.failure(TutorException(outcome.error))
+            is AttemptOutcome.Failure ->
+                Result.failure(TutorException(outcome.error, outcome.usage))
         }
     }
 

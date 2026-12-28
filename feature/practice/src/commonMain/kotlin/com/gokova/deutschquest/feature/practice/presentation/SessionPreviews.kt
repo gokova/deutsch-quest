@@ -69,6 +69,42 @@ private fun SessionOpeningDarkPreview() {
 @Composable
 private fun SessionOpenFailedDarkPreview() {
     DeutschQuestTheme(darkTheme = true) {
-        Surface { SessionContent(SessionUiState.OpenFailed, SessionActions({}, {})) }
+        Surface { SessionContent(SessionUiState.OpenFailed(), SessionActions({}, {})) }
+    }
+}
+
+@Preview
+@Composable
+private fun SessionOpenFailedLightPreview() {
+    DeutschQuestTheme(darkTheme = false) {
+        Surface { SessionContent(SessionUiState.OpenFailed(), SessionActions({}, {})) }
+    }
+}
+
+@Preview
+@Composable
+private fun SessionKeyRejectedDarkPreview() {
+    val failed =
+        sampleContent.copy(
+            isFinished = false,
+            summary = null,
+            failure = SessionFailure.KEY_REJECTED,
+        )
+    DeutschQuestTheme(darkTheme = true) {
+        Surface { SessionContent(failed, SessionActions({}, {})) }
+    }
+}
+
+@Preview
+@Composable
+private fun SessionKeyRejectedLightPreview() {
+    val failed =
+        sampleContent.copy(
+            isFinished = false,
+            summary = null,
+            failure = SessionFailure.KEY_REJECTED,
+        )
+    DeutschQuestTheme(darkTheme = false) {
+        Surface { SessionContent(failed, SessionActions({}, {})) }
     }
 }

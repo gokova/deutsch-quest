@@ -9,6 +9,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,12 +33,21 @@ private const val MAX_COMPOSER_LINES = 6
 /** Enter adds a line; only the Send button sends (E01-REQ-07). */
 @Composable
 internal fun Composer(
-    isSending: Boolean,
+    canSend: Boolean,
+    unsentAnswer: String?,
     onSend: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.extendedColors
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf(unsentAnswer.orEmpty()) }
+    // Saved, so a rotation does not put the same answer over the learner's edits.
+    var restored by rememberSaveable { mutableStateOf(unsentAnswer) }
+    LaunchedEffect(unsentAnswer) {
+        if (unsentAnswer != restored) {
+            restored = unsentAnswer
+            if (unsentAnswer != null) text = unsentAnswer
+        }
+    }
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.small),
         verticalAlignment = Alignment.Bottom,
@@ -62,12 +72,12 @@ internal fun Composer(
             glyph = stringResource(Res.string.session_send_glyph),
             contentDescription = stringResource(Res.string.session_send),
             onClick = {
-                if (!isSending && text.isNotBlank()) {
+                if (canSend && text.isNotBlank()) {
                     onSend(text)
                     text = ""
                 }
             },
-            enabled = !isSending && text.isNotBlank(),
+            enabled = canSend && text.isNotBlank(),
             modifier = Modifier.testTag(SESSION_SEND_TAG),
         )
     }

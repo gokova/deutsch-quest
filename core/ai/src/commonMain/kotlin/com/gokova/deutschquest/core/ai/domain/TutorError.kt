@@ -5,8 +5,11 @@ package com.gokova.deutschquest.core.ai.domain
  * the failure of its [Result] via [TutorException].
  */
 sealed interface TutorError {
-    /** A transient network problem; `:core:ai` already retried internally. */
+    /** Gemini could not be reached; `:core:ai` already retried internally. */
     data object Network : TutorError
+
+    /** Gemini was reached but failed or took too long; retried like [Network]. */
+    data object Unavailable : TutorError
 
     /** The provider throttled the call. */
     data object RateLimited : TutorError
@@ -24,5 +27,11 @@ sealed interface TutorError {
     data object Blocked : TutorError
 }
 
-/** Wraps a [TutorError] so it can travel as the failure of a [Result]. */
-class TutorException(val error: TutorError) : Exception("Tutor call failed: $error")
+/**
+ * Wraps a [TutorError] so it can travel as the failure of a [Result]. [usage] is set when the
+ * failed reply was still billed (AD-14).
+ */
+class TutorException(
+    val error: TutorError,
+    val usage: TokenUsage? = null,
+) : Exception("Tutor call failed: $error")

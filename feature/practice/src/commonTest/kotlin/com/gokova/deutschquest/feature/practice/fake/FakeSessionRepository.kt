@@ -1,6 +1,7 @@
 package com.gokova.deutschquest.feature.practice.fake
 
 import com.gokova.deutschquest.core.ai.domain.TokenUsage
+import com.gokova.deutschquest.feature.practice.domain.model.AppOpen
 import com.gokova.deutschquest.feature.practice.domain.model.CreatedSession
 import com.gokova.deutschquest.core.ai.domain.PracticeData
 import com.gokova.deutschquest.core.ai.domain.SessionOptions
@@ -29,11 +30,15 @@ class FakeSessionRepository(
         val exerciseType: ExerciseType,
         val options: SessionOptions,
         val tutorLanguage: TutorLanguage,
-        val openKind: String,
+        val open: AppOpen?,
     )
 
     var failCreateSession = false
+    var failReads = false
+    var createdSessions = 0
+        private set
     var createGate: CompletableDeferred<Unit>? = null
+    var leaveGate: CompletableDeferred<Unit>? = null
 
     /** When set, the first read after a saved turn finds nothing. */
     var loseReadAfterApply = false
@@ -62,13 +67,23 @@ class FakeSessionRepository(
         exerciseType: ExerciseType,
         options: SessionOptions,
         tutorLanguage: TutorLanguage,
-        openKind: String,
+        open: AppOpen?,
         now: Long,
     ): CreatedSession {
         createGate?.await()
         if (failCreateSession) error("create failed")
-        lastCreatedArgs = CreatedSessionArgs(exerciseType, options, tutorLanguage, openKind)
-        snapshot = snapshot.copy(options = options, tutorLanguage = tutorLanguage)
+        createdSessions++
+        lastCreatedArgs = CreatedSessionArgs(exerciseType, options, tutorLanguage, open)
+        snapshot =
+            snapshot.copy(
+                status = SessionStatus.ACTIVE,
+                options = options,
+                tutorLanguage = tutorLanguage,
+                pinnedText = "",
+                messages = emptyList(),
+                items = emptyList(),
+                grades = emptyList(),
+            )
         return CreatedSession(snapshot.id, leftAnother)
     }
 
@@ -79,11 +94,22 @@ class FakeSessionRepository(
     val addedTokens = mutableListOf<TokenUsage>()
     val recentPracticeSessionIds = mutableListOf<Long>()
 
+    var recordedActions = 0
+
+    override suspend fun recordUserAction(
+        sessionId: Long,
+        now: Long,
+    ) {
+        recordedActions++
+    }
+
     override suspend fun leaveSession(
         sessionId: Long,
         now: Long,
     ) {
+        leaveGate?.await()
         leftSessionIds.add(sessionId)
+        snapshot = snapshot.copy(status = SessionStatus.LEFT)
     }
 
     override suspend fun latestOptions(exerciseType: ExerciseType): SessionOptions? {
@@ -98,7 +124,12 @@ class FakeSessionRepository(
         addedTokens.add(usage)
     }
 
+    fun markLeft() {
+        snapshot = snapshot.copy(status = SessionStatus.LEFT)
+    }
+
     override suspend fun getSnapshot(sessionId: Long): SessionSnapshot? {
+        if (failReads) error("read failed")
         val lost = missingSession || loseNextRead || sessionId != snapshot.id
         loseNextRead = false
         return if (lost) null else snapshot

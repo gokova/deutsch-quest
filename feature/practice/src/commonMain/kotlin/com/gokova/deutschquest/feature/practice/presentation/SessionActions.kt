@@ -5,8 +5,9 @@ package com.gokova.deutschquest.feature.practice.presentation
  */
 data class SessionActions(
     val onSend: (String) -> Unit,
-    val onRetryOpen: () -> Unit,
+    val onRetry: () -> Unit,
     val keepPractising: KeepPractisingActions = KeepPractisingActions(),
+    val onCheckKey: () -> Unit = {},
 )
 
 /** The summary card's four next steps (E01-REQ-39 to 42). */

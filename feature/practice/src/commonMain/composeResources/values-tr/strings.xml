@@ -14,7 +14,6 @@
     <string name="session_send_glyph">↑</string>
     <string name="session_summary_title">Oturum özeti</string>
     <string name="session_summary_score">%1$d / %2$d</string>
-    <string name="session_generic_failure">Bir şeyler ters gitti. Lütfen tekrar dene.</string>
     <string name="session_typing">Öğretmen yazıyor</string>
 
     <string name="grade_glyph_correct">✓</string>
@@ -63,4 +62,19 @@
     <string name="summary_harder">Daha zor</string>
     <string name="summary_new_topic">Yeni konu</string>
     <string name="summary_other_exercise">Başka alıştırma</string>
+    <string name="session_failed_unreachable">Bağlantı yok. Cevap kaydedildi.</string>
+    <string name="session_failed_unreachable_opening">Bağlantı yok.</string>
+    <string name="session_failed_rejected">Kullanılabilir yanıt yok. Cevap kaydedildi.</string>
+    <string name="session_failed_rejected_opening">Kullanılabilir yanıt yok.</string>
+    <string name="session_failed_busy">Gemini meşgul. Cevap kaydedildi.</string>
+    <string name="session_failed_busy_opening">Gemini meşgul.</string>
+    <string name="session_failed_blocked">Yanıt engellendi. Cevap kaydedildi.</string>
+    <string name="session_failed_blocked_opening">Yanıt engellendi.</string>
+    <string name="session_failed_rate_limit">Ücretsiz limit doldu. Bir dakika bekle.</string>
+    <string name="session_failed_key">Gemini anahtarı reddedildi.</string>
+    <string name="session_failed_retired">Model kaldırıldı. Uygulamayı güncelle.</string>
+    <string name="session_failed_no_reply">Henüz yanıt yok. Cevap kaydedildi.</string>
+    <string name="session_failed_no_reply_opening">Henüz yanıt yok.</string>
+    <string name="session_check_key">Anahtarı kontrol et</string>
+    <string name="session_save_failed">Son sonuç kaydedilemedi.</string>
 </resources>

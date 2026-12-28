@@ -33,11 +33,26 @@ interface SessionDao {
     )
     suspend fun leaveAllActive(now: Long): Int
 
+    /** Leaving is a user action too, so it counts towards the active seconds. */
     @Query(
-        "UPDATE session SET status = 'LEFT', leftCount = leftCount + 1, lastActionAt = :now " +
-            "WHERE id = :id AND status = 'ACTIVE'",
+        "UPDATE session SET status = 'LEFT', leftCount = leftCount + 1, " +
+            "activeSeconds = activeSeconds + " +
+            "(MIN(MAX(:now - lastActionAt, 0), 300000) + 500) / 1000, " +
+            "lastActionAt = :now WHERE id = :id AND status = 'ACTIVE'",
     )
     suspend fun leave(
+        id: Long,
+        now: Long,
+    )
+
+    /** AD-14: a gap between user actions counts for at most 5 minutes. */
+    @Query(
+        "UPDATE session SET " +
+            "activeSeconds = activeSeconds + " +
+            "(MIN(MAX(:now - lastActionAt, 0), 300000) + 500) / 1000, " +
+            "lastActionAt = :now WHERE id = :id",
+    )
+    suspend fun recordUserAction(
         id: Long,
         now: Long,
     )

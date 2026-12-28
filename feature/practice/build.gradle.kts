@@ -80,20 +80,18 @@ kotlin {
 }
 
 tasks.withType<Test>().configureEach {
-    if (project.hasProperty("liveGemini")) {
-        systemProperty("liveGemini", "true")
-        // A live probe must always hit the network, never be skipped as up to date.
+    // The live probe and the guardrail set call Gemini for real.
+    val liveRuns = listOf("liveGemini", "guardrail").filter { project.hasProperty(it) }
+    if (liveRuns.isNotEmpty()) {
+        liveRuns.forEach { systemProperty(it, "true") }
+        // A live run must always hit the network, never be skipped as up to date.
         outputs.upToDateWhen { false }
-        // Print the probe's per-call lines in the Gradle console, not only in the HTML report.
+        // Print the per-call lines in the Gradle console, not only in the HTML report.
         testLogging {
             showStandardStreams = true
             events("passed", "skipped", "failed")
         }
-        project
-            .findProperty(
-                "GEMINI_API_KEY",
-            )?.toString()
-            ?.let { environment("GEMINI_API_KEY", it) }
+        project.findProperty("GEMINI_API_KEY")?.let { environment("GEMINI_API_KEY", it) }
     }
     listOf("geminiReplies", "geminiModel").forEach { name ->
         project.findProperty(name)?.let { systemProperty(name, it.toString()) }

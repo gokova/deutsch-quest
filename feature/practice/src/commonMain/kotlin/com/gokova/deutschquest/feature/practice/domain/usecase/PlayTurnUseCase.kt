@@ -1,6 +1,7 @@
 package com.gokova.deutschquest.feature.practice.domain.usecase
 
 import com.gokova.deutschquest.core.ai.domain.PracticeData
+import com.gokova.deutschquest.core.ai.domain.TokenUsage
 import com.gokova.deutschquest.core.ai.domain.TutorError
 import com.gokova.deutschquest.core.ai.domain.TutorException
 import com.gokova.deutschquest.core.ai.domain.TutorProvider
@@ -39,7 +40,7 @@ class PlayTurnUseCase(
             when {
                 initial == null || initial.status != SessionStatus.ACTIVE -> null
                 answer != null -> storeAnswer(sessionId, initial, answer)
-                else -> initial
+                else -> initial.also { recordUserAction(sessionId) }
             }
         return if (snapshot == null) {
             TurnOutcome.Failed(TurnFailure.SAVE_FAILED)
@@ -59,11 +60,27 @@ class PlayTurnUseCase(
     ): SessionSnapshot? {
         val last = snapshot.messages.lastOrNull()
         val alreadyStored = last?.role == TutorTurnRole.USER && last.text == answer
-        if (alreadyStored) return snapshot
+        if (alreadyStored) {
+            recordUserAction(sessionId)
+            return snapshot
+        }
         return safeRepo {
             sessionRepository.storeUserMessage(sessionId, answer, clock.nowMillis())
             snapshot.copy(messages = snapshot.messages + SessionMessage(TutorTurnRole.USER, answer))
         }
+    }
+
+    /** A Retry or the opening itself counts towards active time (AD-14). */
+    private suspend fun recordUserAction(sessionId: Long) {
+        safeRepo { sessionRepository.recordUserAction(sessionId, clock.nowMillis()) }
+    }
+
+    /** Billed tokens of an attempt that committed no turn (E01-REQ-52). */
+    private suspend fun recordTokens(
+        sessionId: Long,
+        usage: TokenUsage,
+    ) {
+        safeRepo { sessionRepository.addTokens(sessionId, usage) }
     }
 
     private suspend fun <T> safeRepo(block: suspend () -> T): T? =
@@ -105,6 +122,9 @@ class PlayTurnUseCase(
         val result = tutorProvider.reply(request)
         val reply = result.getOrNull()
         return if (reply == null) {
+            (result.exceptionOrNull() as? TutorException)?.usage?.let {
+                recordTokens(sessionId, it)
+            }
             mapProviderFailure(result)
         } else {
             validateAndSave(sessionId, snapshot, reply)
@@ -133,6 +153,7 @@ class PlayTurnUseCase(
         val policyResult = turnPolicy.validate(ledger, snapshot.options, reply)
         val accepted = policyResult as? TurnPolicyResult.Accept
         return if (accepted == null) {
+            recordTokens(sessionId, reply.usage)
             null
         } else {
             val saved =
@@ -145,6 +166,7 @@ class PlayTurnUseCase(
             if (saved.isSuccess) {
                 TurnOutcome.Applied
             } else {
+                recordTokens(sessionId, reply.usage)
                 TurnOutcome.Failed(TurnFailure.SAVE_FAILED)
             }
         }
@@ -170,10 +192,10 @@ class PlayTurnUseCase(
 private fun TutorError.toTurnFailure(): TurnFailure =
     when (this) {
         TutorError.Network -> TurnFailure.NETWORK
+        TutorError.Unavailable -> TurnFailure.UNAVAILABLE
         TutorError.RateLimited -> TurnFailure.RATE_LIMITED
         TutorError.InvalidKey -> TurnFailure.INVALID_KEY
         TutorError.ModelRetired -> TurnFailure.MODEL_RETIRED
         TutorError.Malformed -> TurnFailure.MALFORMED
-        // Story 1 ships one generic failure state (AD-27); story 4 gives Blocked its own kind.
-        TutorError.Blocked -> TurnFailure.MALFORMED
+        TutorError.Blocked -> TurnFailure.BLOCKED
     }

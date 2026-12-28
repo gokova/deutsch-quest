@@ -42,7 +42,7 @@ internal fun parseSuggestionsText(
 private fun List<String>.toChips(): List<String> =
     toSingleLines().distinct().take(MAX_SUGGESTIONS)
 
-private fun GeminiResponse.tokenUsage(): TokenUsage =
+internal fun GeminiResponse.tokenUsage(): TokenUsage =
     TokenUsage(
         inputTokens = usageMetadata?.promptTokenCount ?: 0,
         outputTokens =

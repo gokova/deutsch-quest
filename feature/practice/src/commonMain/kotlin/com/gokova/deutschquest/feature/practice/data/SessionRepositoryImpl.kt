@@ -16,6 +16,7 @@ import com.gokova.deutschquest.core.database.entity.SessionEntity
 import com.gokova.deutschquest.core.database.entity.WordCandidateEntity
 import com.gokova.deutschquest.core.model.ExerciseType
 import com.gokova.deutschquest.core.model.TutorLanguage
+import com.gokova.deutschquest.feature.practice.domain.model.AppOpen
 import com.gokova.deutschquest.feature.practice.domain.model.CreatedSession
 import com.gokova.deutschquest.feature.practice.domain.model.SessionSnapshot
 import com.gokova.deutschquest.feature.practice.domain.model.SessionStatus
@@ -37,7 +38,7 @@ class SessionRepositoryImpl(
         exerciseType: ExerciseType,
         options: SessionOptions,
         tutorLanguage: TutorLanguage,
-        openKind: String,
+        open: AppOpen?,
         now: Long,
     ): CreatedSession =
         appDatabase.withWriteTransaction {
@@ -45,7 +46,7 @@ class SessionRepositoryImpl(
             CreatedSession(
                 id =
                     sessionDao.insert(
-                        newSession(exerciseType, options, tutorLanguage, openKind, now),
+                        newSession(exerciseType, options, tutorLanguage, open, now),
                     ),
                 leftAnother = left > 0,
             )
@@ -55,7 +56,7 @@ class SessionRepositoryImpl(
         exerciseType: ExerciseType,
         options: SessionOptions,
         tutorLanguage: TutorLanguage,
-        openKind: String,
+        open: AppOpen?,
         now: Long,
     ): SessionEntity =
         SessionEntity(
@@ -71,8 +72,9 @@ class SessionRepositoryImpl(
         topic = "",
         targetWords = "",
         pinnedText = "",
-        openKind = openKind,
-        openedAt = now,
+        // An empty kind marks a session that no app open led to.
+        openKind = open?.kind?.name.orEmpty(),
+        openedAt = open?.atMillis ?: now,
         startedAt = now,
         firstQuestionAt = null,
         finishedAt = null,
@@ -83,6 +85,11 @@ class SessionRepositoryImpl(
         activeSeconds = 0,
         lastActionAt = now,
         )
+
+    override suspend fun recordUserAction(
+        sessionId: Long,
+        now: Long,
+    ) = sessionDao.recordUserAction(sessionId, now)
 
     override suspend fun leaveSession(
         sessionId: Long,
@@ -124,7 +131,7 @@ class SessionRepositoryImpl(
                     createdAt = now,
                 ),
             )
-            sessionDao.get(sessionId)?.let { sessionDao.update(it.copy(lastActionAt = now)) }
+            sessionDao.recordUserAction(sessionId, now)
         }
     }
 
@@ -206,30 +213,6 @@ class SessionRepositoryImpl(
                     .flatMap { it.targetWords.split(WORD_SEPARATOR) }
                     .filter { it.isNotBlank() }
                     .distinct(),
-        )
-    }
-
-    private fun SessionEntity.withTurnApplied(
-        reply: TutorReply,
-        changes: TurnChanges,
-        now: Long,
-    ): SessionEntity {
-        val setsItems = changes.newItems.isNotEmpty()
-        val sanitizedWords =
-            reply.targetWords
-                .map { it.replace(Regex("[\\r\\n]+"), " ").trim() }
-                .filter { it.isNotEmpty() }
-                .joinToString(WORD_SEPARATOR)
-        return copy(
-            status = if (changes.finished) SessionStatus.FINISHED.toColumn() else status,
-            topic = if (setsItems) reply.topic.ifBlank { topic } else topic,
-            targetWords = if (setsItems) sanitizedWords.ifBlank { targetWords } else targetWords,
-            pinnedText = if (setsItems) reply.pinned.ifBlank { pinnedText } else pinnedText,
-            firstQuestionAt = firstQuestionAt ?: now.takeIf { setsItems },
-            finishedAt = if (changes.finished) now else finishedAt,
-            inputTokens = inputTokens + reply.usage.inputTokens,
-            outputTokens = outputTokens + reply.usage.outputTokens,
-            lastActionAt = now,
         )
     }
 }

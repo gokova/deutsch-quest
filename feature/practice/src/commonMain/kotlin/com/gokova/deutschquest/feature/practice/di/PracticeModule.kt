@@ -3,6 +3,7 @@ package com.gokova.deutschquest.feature.practice.di
 import com.gokova.deutschquest.feature.practice.data.SessionRepositoryImpl
 import com.gokova.deutschquest.feature.practice.data.SuggestionRepositoryImpl
 import com.gokova.deutschquest.feature.practice.data.SystemPracticeClock
+import com.gokova.deutschquest.feature.practice.domain.AppOpenTracker
 import com.gokova.deutschquest.feature.practice.domain.PracticeClock
 import com.gokova.deutschquest.feature.practice.domain.TurnPolicy
 import com.gokova.deutschquest.feature.practice.domain.repository.SessionRepository
@@ -38,12 +39,14 @@ val practiceFeatureModule =
         singleOf(::SessionRepositoryImpl) { bind<SessionRepository>() }
         singleOf(::SuggestionRepositoryImpl) { bind<SuggestionRepository>() }
         singleOf(::SystemPracticeClock) { bind<PracticeClock>() }
+        // Created with Koin, so the cold open is timed from process start.
+        single(createdAtStart = true) { AppOpenTracker(get()) }
         factoryOf(::TurnPolicy)
         factoryOf(::StartSessionUseCase)
         factoryOf(::PlayTurnUseCase)
         factoryOf(::GetSessionSnapshotUseCase)
         factoryOf(::LoadSetupUseCase)
-        factory { LeaveSessionUseCase(get(), get(), get(backgroundScope)) }
+        single { LeaveSessionUseCase(get(), get(), get(backgroundScope), get()) }
         single { RefreshSuggestionsUseCase(get(), get(), get(), get(backgroundScope)) }
         viewModelOf(::SessionViewModel)
         viewModelOf(::SetupViewModel)

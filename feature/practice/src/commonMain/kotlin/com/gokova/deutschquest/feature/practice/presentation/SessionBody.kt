@@ -48,11 +48,15 @@ internal fun SessionBody(
             }
             ChatList(
                 state = state,
-                keepPractising = actions.keepPractising,
+                actions = actions,
                 modifier = Modifier.weight(1f),
             )
             if (!state.isFinished) {
-                Composer(isSending = state.isSending, onSend = actions.onSend)
+                Composer(
+                    canSend = !state.isSending && state.failure?.blocksSend != true,
+                    unsentAnswer = state.unsentAnswer,
+                    onSend = actions.onSend,
+                )
             }
         }
     }

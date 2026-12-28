@@ -1,6 +1,7 @@
 package com.gokova.deutschquest.navigation.fake
 
 import com.gokova.deutschquest.core.ai.domain.TokenUsage
+import com.gokova.deutschquest.feature.practice.domain.model.AppOpen
 import com.gokova.deutschquest.feature.practice.domain.model.CreatedSession
 import com.gokova.deutschquest.core.ai.domain.PracticeData
 import com.gokova.deutschquest.core.ai.domain.SessionOptions
@@ -27,12 +28,13 @@ class FakeSessionRepository(
     val createdOptions = mutableListOf<SessionOptions>()
     var latest: SessionOptions? = null
     var leftAnother = false
+    var failApplyTutorTurn = false
 
     override suspend fun createSession(
         exerciseType: ExerciseType,
         options: SessionOptions,
         tutorLanguage: TutorLanguage,
-        openKind: String,
+        open: AppOpen?,
         now: Long,
     ): CreatedSession {
         createdOptions.add(options)
@@ -53,6 +55,11 @@ class FakeSessionRepository(
         }
         return CreatedSession(1L, leftAnother)
     }
+
+    override suspend fun recordUserAction(
+        sessionId: Long,
+        now: Long,
+    ) = Unit
 
     var leftSessions = 0
         private set
@@ -91,6 +98,7 @@ class FakeSessionRepository(
         changes: TurnChanges,
         now: Long,
     ): Result<Unit> {
+        if (failApplyTutorTurn) return Result.failure(Exception("save failed"))
         snapshot =
             snapshot?.let {
                 it.copy(

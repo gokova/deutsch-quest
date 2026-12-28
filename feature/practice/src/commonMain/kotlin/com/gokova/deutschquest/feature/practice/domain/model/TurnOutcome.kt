@@ -10,5 +10,14 @@ sealed interface TurnOutcome {
     data class Failed(val kind: TurnFailure) : TurnOutcome
 }
 
-/** Story 1 maps every one of these to the same generic failure state (AD-27). */
-enum class TurnFailure { NETWORK, RATE_LIMITED, INVALID_KEY, MODEL_RETIRED, MALFORMED, SAVE_FAILED }
+/** Why a turn committed nothing; the screen has a message for each. */
+enum class TurnFailure {
+    NETWORK,
+    UNAVAILABLE,
+    RATE_LIMITED,
+    INVALID_KEY,
+    MODEL_RETIRED,
+    MALFORMED,
+    BLOCKED,
+    SAVE_FAILED,
+}
