@@ -60,3 +60,7 @@
 
 - Unmet / unverified `E01-REQ-54` (`OKR-7`) 28/30 live guardrail run (`27/30` observed due to 3 HTTP 503 overload responses) and unverified `guardrail.yml` manual CI dispatch, iOS build, and on-device checks (`GuardrailTest.kt:104`, `story-the-tutor-holds-up-when-things-go-wrong-plan.md:173,176`). Settle by dispatching `guardrail.yml` after merge (`>= 28/30`), running macOS CI, and verifying on devices.
 - `MainViewController.observeAppLifecycle()` registers duplicate `NSNotificationCenter` observers if invoked more than once (`shared/src/iosMain/kotlin/com/gokova/deutschquest/MainViewController.kt:10-29`). Settle on iOS simulator/device whether SwiftUI recreates `ComposeView` (and guard with a one-time flag).
+
+## Deferred from: CI on main, run #18 (2026-12-28), to be checked in Story 1.5
+
+- Flaky iOS test on main: `choiceChip_exposesSelectedState_forTheActivePickOnly` (`core/ui/src/commonTest/.../ThemeContract.kt:97`), the first Compose UI test in `core:ui`, hung in `setContent` > `waitForIdle` (`ComposeTimeoutException`, 272 s). The other five tests in the suite passed. Run #17 passed on the same files. Cause not proven; suspects are a starved runner or slow first render in the simulator. Story 1.5 checks it with the runner facts, profile report and run #18 logs. Run #19 (Story 1.4 PR) was a different, deterministic failure and was fixed in Story 1.4.

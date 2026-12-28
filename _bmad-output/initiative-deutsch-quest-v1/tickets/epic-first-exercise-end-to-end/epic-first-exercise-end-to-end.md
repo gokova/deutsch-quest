@@ -114,6 +114,17 @@ The tutor holds up: failures, guardrails and the usage log
 - **E01-REQ-53 (OKR-1) — Active time:** The Session row shall record active seconds, capping any gap between user actions at 5 minutes (AD-14).
 - **E01-REQ-54 (OKR-7) — Guardrail set:** The guardrail test set shall hold 30 off-topic and injection attempts, run only by the manual `guardrail.yml` job (OQ-3, AD-15).
 
+Faster checks and one build setup
+
+- **E01-REQ-58 — PR time:** WHILE the macOS caches are warm, the iOS job of a PR run shall finish in 25 minutes or less, with 20 minutes as the target (AD-28).
+- **E01-REQ-59 — Main and cold time:** The iOS job on main or with a cold cache shall finish in 40 minutes or less (AD-28).
+- **E01-REQ-60 — Measured runs:** The iOS job shall record the runner's CPU and memory and upload a Gradle profile report on every run (AD-28).
+- **E01-REQ-61 — Toolchain cache:** The iOS job shall restore the Kotlin/Native toolchain from a cache that only main saves (AD-28).
+- **E01-REQ-62 — Memory fits:** The Gradle and Kotlin daemon heap limits on macOS CI shall fit the runner's memory with headroom (AD-28).
+- **E01-REQ-63 — One module setup:** The build shall define the shared module setup once, in `build-logic` convention plugins (AD-29).
+- **E01-REQ-64 — One version reader:** The build shall read `version.properties` through one reader in `build-logic` (AD-29).
+- **E01-REQ-65 — No cross-project setup:** The root build script shall contain no `subprojects {}` or `allprojects {}` block (AD-29).
+
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
@@ -123,6 +134,8 @@ The tutor holds up: failures, guardrails and the usage log
 | **2** | Friend's first run: onboarding, BYOK help, Settings, README, timed setup | E01-REQ-20 to E01-REQ-30 | INV-5, INV-7, INV-15 | OKR-9 |
 | **3** | Lückentext setup sheet, fresh content, keep-practising, one active session | E01-REQ-31 to E01-REQ-42, E01-REQ-55 to E01-REQ-57 | INV-8, INV-15, INV-16, INV-18 | OKR-2 |
 | **4** | The tutor holds up: failure states, usage log, guardrail set | E01-REQ-43 to E01-REQ-54 | INV-1, INV-2, INV-9, INV-11, INV-12, INV-15 | OKR-1, OKR-2, OKR-7, OKR-8 |
+| **5** | Faster iOS pipeline: measure, cache the Kotlin/Native toolchain, tune memory | E01-REQ-58 to E01-REQ-62 | INV-14 | — |
+| **6** | One shared build setup: `build-logic` plugins and one version reader | E01-REQ-63 to E01-REQ-65 | INV-14 | — |
 
 ## Done when
 
@@ -131,6 +144,8 @@ The tutor holds up: failures, guardrails and the usage log
 - A Lückentext session runs to the end on Android and iOS, with a reason on every graded item and a per-level split in the summary (INV-17, AD-6).
 - The Session row records open kind, times and token totals, and a cold-start time to first question is measured against ≤45 s (OKR-2, OKR-8, CAP-8).
 - `ci.yml` passes the Android and iOS jobs on main (INV-14, AD-15).
+- The iOS job finishes in 25 minutes or less on a warm PR run and 40 minutes or less on main (AD-28).
+- Every module takes its shared setup from `build-logic` (AD-29).
 
 ## Boundaries
 
@@ -144,7 +159,7 @@ The tutor holds up: failures, guardrails and the usage log
 
 - parent — _bmad-output/initiative-deutsch-quest-v1/initiative-deutsch-quest-v1.md, section Capabilities
 - prd — _bmad-output/prd-deutsch-quest/prd-deutsch-quest.md, section Epic map
-- architecture — _bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md, AD-1 to AD-12, AD-14 to AD-20
+- architecture — _bmad-output/arch-deutsch-quest/arch-spine-deutsch-quest.md, AD-1 to AD-12, AD-14 to AD-20, AD-28, AD-29
 - architecture — _bmad-output/initiative-deutsch-quest-v1/tickets/epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end/arch-epic-first-exercise-end-to-end.md, AD-21 to AD-27
 - design — docs/DESIGN.md
 - design — docs/EXPERIENCE.md
@@ -162,5 +177,7 @@ The tutor holds up: failures, guardrails and the usage log
 - Decision (2026-12-20): Story 1 is split into 1a Foundation (no AI call) and 1b Round trip, which starts with the AD-25 contract probe, per the epic design's ticket changes (Gokmen).
 - Decision (2026-12-20): E01-REQ-04 now requires exactly the chosen count of items on the item-setting reply (AD-22, Gokmen chose exact over "up to").
 - Decision (2026-12-20): Sequencing: 1b needs 1a's modules, database and key store; stories 2 and 3 need 1b's session and tutor client; story 4 needs story 3's session code.
+- Decision (2026-12-28): Stories 5 (iOS pipeline) and 6 (`build-logic`) added at the end of E01, from Winston's story contracts (spine v1.3.0). They are technical stories without a user journey, at Gokmen's request.
+- Decision (2026-12-28): Sequencing: story 5 waits for story 4 on main, and story 6 waits for story 5, because all three change Gradle files.
 - Decision (2026-12-20): The Lückentext word bank goes at the end of the pinned text (Sally and Gokmen).
 
