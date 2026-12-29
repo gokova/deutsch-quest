@@ -8,7 +8,7 @@ import com.gokova.deutschquest.feature.practice.domain.model.OpenKind
  * open is the cold one. Used from the main thread only.
  */
 class AppOpenTracker(private val clock: PracticeClock) {
-    var pending: AppOpen? = AppOpen(OpenKind.COLD, clock.nowMillis())
+    var pending: AppOpen? = openNow(OpenKind.COLD)
         private set
 
     private var inBackground = false
@@ -22,7 +22,7 @@ class AppOpenTracker(private val clock: PracticeClock) {
         if (!inBackground) return
         inBackground = false
         // A return to a session screen is that session's own, so no later one may claim it.
-        if (sessionsOnScreen.isEmpty()) pending = AppOpen(OpenKind.WARM, clock.nowMillis())
+        if (sessionsOnScreen.isEmpty()) pending = openNow(OpenKind.WARM)
     }
 
     /** [sessionId] is on a screen now, so the pending open is used up. */
@@ -35,4 +35,6 @@ class AppOpenTracker(private val clock: PracticeClock) {
     fun exit(sessionId: Long) {
         sessionsOnScreen -= sessionId
     }
+
+    private fun openNow(kind: OpenKind) = AppOpen(kind, clock.nowMillis())
 }
