@@ -63,9 +63,37 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # The user-home file overrides the repo's gradle.properties, also for the Gradle run
+      # inside Xcode. The runner has 7 GB, and the Kotlin/Native link runs in the Gradle daemon.
+      - name: Fit the daemon heaps to the runner
+        run: |
+          mkdir -p ~/.gradle
+          {
+            echo 'org.gradle.jvmargs=-Xmx4096M -Dfile.encoding=UTF-8'
+            echo 'kotlin.daemon.jvmargs=-Xmx1536M'
+          } >> ~/.gradle/gradle.properties
+      - name: Read the Kotlin version
+        id: kotlin
+        run: |
+          VERSION=$(grep -m1 '^kotlin = ' gradle/libs.versions.toml | cut -d'"' -f2)
+          test -n "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      # Toolchain and compiled native library caches. Only main saves them (below).
+      - name: Restore the Kotlin/Native directory
+        id: konan
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: >-
+            konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.kotlin.outputs.version
+            }}-${{ hashFiles('gradle/libs.versions.toml', '**/*.gradle.kts') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.kotlin.outputs.version }}-
       - name: Log runner and Xcode environment
         run: |
           uname -m
+          echo "CPUs: $(sysctl -n hw.ncpu)"
+          echo "Memory: $(($(sysctl -n hw.memsize) / 1073741824)) GB"
           sw_vers
           xcodebuild -version
           xcrun simctl list runtimes available
@@ -89,7 +117,7 @@ jobs:
           echo "Booted simulator UDID: $UDID"
           echo "IOS_SIM_DEVICE=$UDID" >> "$GITHUB_ENV"
       - name: iOS simulator tests and Shared framework link
-        run: ./gradlew iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
+        run: ./gradlew iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64 --profile
       # Also checks the iOS 16.0 deployment target and the Xcode project.
       - name: Build the iOS app
         run: >-
@@ -100,6 +128,26 @@ jobs:
           -sdk iphonesimulator
           ARCHS=arm64
           CODE_SIGNING_ALLOWED=NO
+      - name: Save the Kotlin/Native directory
+        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}
+      - name: Log swap use and toolchain size
+        if: always()
+        run: |
+          sysctl vm.swapusage
+          du -sh ~/.konan || echo "No ~/.konan directory"
+          du -sh ~/.konan/kotlin-native-prebuilt-*/klib/cache || echo "No native library caches"
+      - name: Upload Gradle profile report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-profile
+          path: build/reports/profile/
+          retention-days: 14
+          if-no-files-found: warn
       - name: Log simulator diagnostics on failure
         if: failure()
         run: xcrun simctl list devices booted || true

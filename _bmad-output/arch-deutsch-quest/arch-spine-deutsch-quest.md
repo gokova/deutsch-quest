@@ -1,10 +1,10 @@
 ---
 title: "DeutschQuest v1 — Architecture Spine"
 template: arch-spine
-version: 1.2.0
+version: 1.3.0
 status: final
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-28"
 sources:
   - ../prd-deutsch-quest/prd-deutsch-quest.md (PRD v1.6.0)
   - ../ux-deutsch-quest/ux-system-deutsch-quest.md (UX system router)
@@ -24,7 +24,7 @@ sources:
 - [Coupling radar](#coupling-radar): cross-epic signals from the PRD's saved notes
 - [Design paradigm and boundaries](#design-paradigm-and-boundaries): module map, dependency direction, data ownership
 - [AI and probabilistic boundaries](#ai-and-probabilistic-boundaries): tutor seam, validation, fallbacks, spend rails
-- [Invariants and decisions](#invariants-and-decisions): AD-1 … AD-20
+- [Invariants and decisions](#invariants-and-decisions): AD-1 … AD-20, AD-28, AD-29 (AD-21 to AD-27 live in the E01 epic design)
 - [Consistency conventions](#consistency-conventions): naming, IDs, time, errors, logging
 - [Stack](#stack): verified versions and the grouped version catalog
 - [Structural seed and operations](#structural-seed-and-operations): scaffold, ERD, CI, backup, eval gate
@@ -249,6 +249,28 @@ flowchart TD
 - **Rule:** The iOS deployment target is 16.0. E01 lowers it from the template's 18.2.
 - **Rule:** Friends set `TEAM_ID` in `iosApp/Configuration/Config.xcconfig` locally. The README covers that step and the 7-day reinstall on a free Apple account (data is kept, because the bundle id stays the same).
 
+### AD-28 — iOS CI stays required on every PR; measured, cached and time-boxed [ADOPTED]
+- **Binds:** CI story (iOS speed), every later story that waits on a PR run
+- **Prevents:** merging iOS breakage that Windows development cannot see (all PR failures so far were iOS checks), and 45-minute runs that tie Gokmen to the screen.
+- **Rule:** AD-15 is unchanged. The iOS job runs on every PR and push and stays a required check. No change may remove it from PRs, skip it by path, or move its tests or the app build to `main` only.
+- **Rule:** The iOS job logs runner CPU and memory, and uploads a Gradle `--profile` report on every run. Tuning decisions come from those numbers.
+- **Rule:** The job restores and saves the Kotlin/Native toolchain (`~/.konan`) with a key that includes the Kotlin version. Only `main` saves it.
+- **Rule:** Gradle and Kotlin daemon heap sizes on macOS CI fit inside the runner's memory with headroom. Parallel settings are set per job from the measurements, not globally.
+- **Rule:** Time targets: about 20 minutes on a PR with a warm cache, and 35 to 40 minutes on `main` or a cold cache. A cold run may take longer; a warm PR run over 25 minutes is a defect to fix.
+- **Rule:** IF the targets cannot be met with the job unchanged, THEN the story stops and Gokmen decides. The story does not weaken AD-15 on its own.
+- **Why:** Measured runs: iOS 43 to 49 minutes against Android 2 minutes (runs #13 and #16). Only a macOS Gradle cache from commit 0d2429b existed, and `~/.konan` was never cached. The cause is not proven; the first step is to measure.
+
+### AD-29 — Build logic in a `build-logic` included build; no cross-project configuration [ADOPTED]
+- **Binds:** the build-logic story, every new module
+- **Prevents:** the same target setup copied into each module, two parsers for `version.properties`, and `subprojects {}` blocks that block Project Isolation later.
+- **Rule:** `build-logic` is an included build declared in `pluginManagement`. Its plugins are binary `Plugin<Project>` classes under the `deutschquest.` id prefix. Plugin artifacts come from the version catalog.
+- **Rule:** The plugin set is `deutschquest.kmp.library` (Kotlin Multiplatform plus the AGP KMP library plugin, both iOS targets, SDK levels, JVM 11, host test, namespace derived from the module path, a `test` task), `deutschquest.kmp.compose` (Compose plugins) and `deutschquest.detekt` (config, source set, compose rules). `androidApp` applies `deutschquest.detekt` directly. A new plugin needs two or more users.
+- **Rule:** AGP 9 KMP-library DSL that the plugin class cannot reach at compile time stays in the module script. Convention plugins stay declarative and add no dependencies.
+- **Rule:** One reader for `version.properties` lives in `build-logic`. `androidApp` and `feature:onboarding` both use it. The `generateAppVersion` task class moves there.
+- **Rule:** The root `build.gradle.kts` has no `subprojects {}` or `allprojects {}`. The aggregate `test` comes from a `test` task in each module, found by name.
+- **Rule:** Project Isolation stays out of scope. The story records one try-run of the flag and its result, and fixes nothing for it.
+- **Why:** Eight KMP modules repeat the Android and iOS setup, and the Story 1.2 review logged the parsing duplicate. The convention-plugin guide Sofia attached and the AGP 9 migration guidance both point to this shape.
+
 ## Consistency conventions
 
 | Concern | Convention |
@@ -333,7 +355,7 @@ erDiagram
 Word has no relation to Session: candidates become Words by merge key (AD-3), and committed candidates are deleted. Graded answers, words and the Session row survive expiry; only messages are deleted. Exercise items survive with the session, because graded answers point to them.
 
 **Operations.**
-- **CI (AD-15):** the Android job on Linux runs detekt, the common tests and `assembleDebug`, plus the migration test from v1. The iOS job on macOS runs the simulator tests and the Compose UI smoke tests. The guardrail job is manual.
+- **CI (AD-15, AD-28):** the Android job on Linux runs detekt, the common tests and `assembleDebug`, plus the migration test from v1. The iOS job on macOS runs the simulator tests and the Compose UI smoke tests. The guardrail job is manual.
 - **Backup (AD-12):** off until v1, then on without the key file.
 - **Cost envelope:** token totals per session feed the monthly paid-key estimate (OKR-8, Good ≤5 €). There is no runtime spend cap; the BYOK user owns their quota.
 - **App start:** commit the remaining word candidates of finished sessions (AD-3). Then delete the messages of sessions left over 14 days ago or pushed out of the 5 most recent.
@@ -364,9 +386,12 @@ Word has no relation to Session: candidates become Words by merge key (AD-3), an
 | Second provider (ChatGPT, Claude) | v2 | A friend needs a non-Gemini key |
 | Progress queries and trend math | E06 | E06 start |
 | Kotlin 2.5 / CMP 1.13 upgrade | Own story after E01 | KSP and Room 3 confirm support |
+| Project Isolation for Gradle | Later, if sync or CI configuration time hurts | The build-logic story has recorded a try-run result (AD-29) |
 | Library versions and alternatives | Any story | Gokmen allows updating template versions or swapping in better libraries; record a swap as a new AD |
 
 ## Open questions
+v1.3.0 (2026-12-28): AD-28 (iOS CI speed, with AD-15 kept) and AD-29 (build-logic) added with Gokmen. They also change the iOS time targets from the earlier "warm 15 minutes" lean to about 20 minutes on a PR and 35 to 40 on `main`.
+
 v1.2.0 (2026-12-20): the E01 epic design clarified AD-5 (reply fields), AD-6 (Lückentext exact count) and the retry rails. No AD changed its intent.
 
 None open at the spine level. The PRD follow-ups (Exercise item, OKR-2 open kind, word candidates, platform floors) landed in PRD v1.8.2. The EXPERIENCE.md follow-ups (chip ✕ rule, composer line, resumed and model-retired states, hidden language row) landed on 2026-12-20. Sally decided that a candidate already in Words, or dismissed, is hidden from the summary chips.
