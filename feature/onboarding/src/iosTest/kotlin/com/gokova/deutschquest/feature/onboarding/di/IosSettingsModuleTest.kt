@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
 
 package com.gokova.deutschquest.feature.onboarding.di
 
@@ -6,10 +6,17 @@ import com.gokova.deutschquest.feature.onboarding.domain.model.AppLanguage
 import com.gokova.deutschquest.feature.onboarding.domain.model.ThemePreference
 import com.gokova.deutschquest.feature.onboarding.domain.repository.SettingsRepository
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -45,5 +52,22 @@ class IosSettingsModuleTest {
             } finally {
                 secondApp.close()
             }
+        }
+
+    @Test
+    fun dataFile_sitsInApplicationSupport() {
+        assertTrue("/Library/Application Support/private/" in settingsDataStorePath())
+    }
+
+    @Test
+    fun dataFolder_isExcludedFromBackup() =
+        memScoped {
+            val path = settingsDataStorePath().substringBeforeLast('/')
+            val folder = NSURL.fileURLWithPath(path, isDirectory = true)
+            val excluded = alloc<ObjCObjectVar<Any?>>()
+
+            folder.getResourceValue(excluded.ptr, NSURLIsExcludedFromBackupKey, null)
+
+            assertEquals(true, excluded.value as? Boolean)
         }
 }

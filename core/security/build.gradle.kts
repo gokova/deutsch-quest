@@ -1,29 +1,15 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidMultiplatformLibrary)
+    alias(libs.plugins.deutschquestKmpLibrary)
 }
 
 kotlin {
-    iosArm64()
     iosSimulatorArm64().binaries.getTest("DEBUG").linkerOpts(
         // The Keychain refuses a binary without entitlements (status -34018); the simulator reads
         // them from this section of the test executable.
         "-Wl,-sectcreate,__TEXT,__entitlements,${file("keychain-test.entitlements").absolutePath}"
     )
-    android {
-        namespace = "com.gokova.deutschquest.core.security"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_11
-        }
-        withHostTest {
-            isIncludeAndroidResources = true
-        }
-    }
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)

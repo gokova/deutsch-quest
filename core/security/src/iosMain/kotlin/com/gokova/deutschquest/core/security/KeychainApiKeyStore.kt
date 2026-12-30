@@ -27,6 +27,7 @@ import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
 import platform.Foundation.NSString
+import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Security.SecItemAdd
@@ -53,21 +54,32 @@ import platform.Security.kSecValueData
 internal class KeychainApiKeyStore : ApiKeyStore {
     private val lock = Mutex()
 
-    override suspend fun load(): String? =
-        withContext(Dispatchers.Default) { lock.withLock { read() } }
+    override suspend fun load(): String? = locked { read() }
 
-    override suspend fun save(key: String) {
-        withContext(Dispatchers.Default) { lock.withLock { write(key) } }
-    }
+    override suspend fun save(key: String) = locked { write(key) }
 
-    override suspend fun clear() {
+    override suspend fun clear() = locked { delete() }
+
+    private suspend fun <T> locked(block: () -> T): T =
         withContext(Dispatchers.Default) {
             lock.withLock {
-                val status = withQuery { SecItemDelete(it) }
-                check(status == errSecSuccess || status == errSecItemNotFound) {
-                    "Keychain delete failed with status $status"
-                }
+                forgetKeyOfAnEarlierInstall()
+                block()
             }
+        }
+
+    // A Keychain item outlives the app, the user defaults do not: no marker means a new install.
+    private fun forgetKeyOfAnEarlierInstall() {
+        val defaults = NSUserDefaults.standardUserDefaults
+        if (defaults.boolForKey(INSTALL_MARKER)) return
+        delete()
+        defaults.setBool(true, forKey = INSTALL_MARKER)
+    }
+
+    private fun delete() {
+        val status = withQuery { SecItemDelete(it) }
+        check(status == errSecSuccess || status == errSecItemNotFound) {
+            "Keychain delete failed with status $status"
         }
     }
 
@@ -79,14 +91,14 @@ internal class KeychainApiKeyStore : ApiKeyStore {
                     SecItemCopyMatching(it, result.ptr)
                 }
             when (status) {
-                errSecSuccess -> decode(CFBridgingRelease(result.value) as? NSData)
+                errSecSuccess ->
+                    (CFBridgingRelease(result.value) as? NSData)?.let {
+                        NSString.create(data = it, encoding = NSUTF8StringEncoding)?.toString()
+                    }
                 errSecItemNotFound -> null
                 else -> error("Keychain read failed with status $status")
             }
         }
-
-    private fun decode(data: NSData?): String? =
-        data?.let { NSString.create(data = it, encoding = NSUTF8StringEncoding)?.toString() }
 
     private fun write(key: String) {
         val bytes = key.encodeToByteArray()
@@ -149,7 +161,8 @@ internal class KeychainApiKeyStore : ApiKeyStore {
         }
     }
 
-    private companion object {
+    internal companion object {
+        const val INSTALL_MARKER = "com.gokova.deutschquest.api-key-install"
         const val SERVICE = "com.gokova.deutschquest.api-key"
         const val ACCOUNT = "gemini"
     }

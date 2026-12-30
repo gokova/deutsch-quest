@@ -12,8 +12,8 @@ interface GradedAnswerDao {
 
     @Query(
         "SELECT g.* FROM graded_answer g " +
-            "LEFT JOIN exercise_item e ON e.sessionId = g.sessionId AND e.itemId = g.itemId " +
-            "WHERE g.sessionId = :sessionId ORDER BY e.position IS NULL, e.position, g.itemId",
+            "JOIN exercise_item e ON e.sessionId = g.sessionId AND e.itemId = g.itemId " +
+            "WHERE g.sessionId = :sessionId ORDER BY e.position, g.itemId",
     )
     suspend fun forSession(sessionId: Long): List<GradedAnswerEntity>
 }

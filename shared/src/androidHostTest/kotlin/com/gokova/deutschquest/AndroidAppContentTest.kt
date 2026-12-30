@@ -1,6 +1,7 @@
 package com.gokova.deutschquest
 
 import android.app.Activity
+import android.app.UiModeManager
 import android.view.View
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -18,6 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
@@ -56,6 +58,11 @@ class AndroidAppContentTest : AppContentContract() {
                 waitForIdle()
                 assertEquals(Color(0xFFF6F7F5), onRoot().captureToImage().toPixelMap()[0, 0])
                 assertTrue(WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars)
+                assertEquals(UiModeManager.MODE_NIGHT_NO, applicationNightMode(view))
+
+                runTest { settings.setTheme(ThemePreference.SYSTEM) }
+                waitForIdle()
+                assertEquals(UiModeManager.MODE_NIGHT_AUTO, applicationNightMode(view))
             } finally {
                 koin.close()
             }
@@ -89,8 +96,12 @@ class AndroidAppContentTest : AppContentContract() {
                 waitForIdle()
                 assertEquals(Color(0xFF111214), onRoot().captureToImage().toPixelMap()[0, 0])
                 assertFalse(WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars)
+                assertEquals(UiModeManager.MODE_NIGHT_YES, applicationNightMode(view))
             } finally {
                 koin.close()
             }
         }
+
+    private fun applicationNightMode(view: View): Int =
+        shadowOf(view.context.getSystemService(UiModeManager::class.java)).applicationNightMode
 }

@@ -1,26 +1,26 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidMultiplatformLibrary)
+    alias(libs.plugins.deutschquestKmpLibrary)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidxRoom3)
 }
 
 kotlin {
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    )
     android {
-        namespace = "com.gokova.deutschquest.core.database"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_11
-        }
-        withHostTest {
-            isIncludeAndroidResources = true
+        // The bundled SQLite driver has native code for devices only, so it needs an emulator.
+        withDeviceTestBuilder {
+            sourceSetTreeName = "test"
+        }.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            managedDevices {
+                localDevices {
+                    create("pixel2api30") {
+                        device = "Pixel 2"
+                        apiLevel = 30
+                        systemImageSource = "aosp-atd"
+                        testedAbi = "x86"
+                    }
+                }
+            }
         }
     }
     sourceSets {
@@ -41,6 +41,9 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.robolectric)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.testRunner)
         }
     }
 }

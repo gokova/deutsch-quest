@@ -34,7 +34,7 @@ import kotlinx.coroutines.IO
         WordCandidateEntity::class,
         SuggestionCacheEntity::class,
     ],
-    version = 2,
+    version = 3,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {

@@ -416,6 +416,33 @@ abstract class SessionContentContract {
         }
 
     @Test
+    fun theSameAnswerFailingAgain_comesBackIntoTheField() =
+        runComposeUiTest {
+            val failed = content.copy(unsentAnswer = "lost answer")
+            setContent { DeutschQuestTheme { SessionContent(failed, actions()) } }
+
+            // The state ends where it was, as when the failure follows the send at once.
+            onNodeWithTag(SESSION_SEND_TAG).performClick()
+            waitForIdle()
+
+            onNodeWithTag(SESSION_ANSWER_FIELD_TAG).assertTextContains("lost answer")
+        }
+
+    @Test
+    fun aRestoredAnswerThatIsSent_leavesTheFieldEmpty() =
+        runComposeUiTest {
+            var state by mutableStateOf(content.copy(unsentAnswer = "lost answer"))
+            val send: (String) -> Unit = { state = content.copy(unsentAnswer = null) }
+            setContent { DeutschQuestTheme { SessionContent(state, actions(onSend = send)) } }
+
+            onNodeWithTag(SESSION_SEND_TAG).performClick()
+            waitForIdle()
+
+            // A disabled Send button means the field holds no text.
+            onNodeWithTag(SESSION_SEND_TAG).assertIsNotEnabled()
+        }
+
+    @Test
     fun anEditedUnstoredAnswer_survivesRecreation() =
         runComposeUiTest {
             // StateRestorationTester throws NotImplementedError on iOS (no encode step), so the

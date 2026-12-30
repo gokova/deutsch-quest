@@ -22,7 +22,7 @@ The primary goal is maintainability, readability, scalability, and strict separa
 - **Navigation:** Jetpack Navigation Compose for Multiplatform (`androidx.navigation:navigation-compose`) with Type-Safe Routes (`@Serializable`)
 - **Serialization:** Kotlinx Serialization
 - **Resources:** Compose Multiplatform Resources (`composeResources/` generating type-safe `Res`)
-- **Optional Libraries Available in Catalog:** Ktor Client, Room KMP, DataStore KMP, Coil 3, Kotlinx DateTime
+- **Optional Libraries Available in Catalog:** Ktor Client, Room KMP, DataStore KMP
 
 ---
 
@@ -49,6 +49,7 @@ The primary goal is maintainability, readability, scalability, and strict separa
 The project is organized into multiplatform feature modules alongside foundational core modules and platform entry runners:
 
 ```
+├── build-logic/                        # Included build: `deutschquest.*` Gradle convention plugins
 ├── androidApp/                         # Android application entrypoint (MainActivity, DeutschQuestApplication)
 ├── iosApp/                             # Xcode project (SwiftUI ContentView, iOSApp)
 ├── shared/                             # Shared framework & root UI aggregator (hosts App, NavHost, Koin init)
@@ -57,6 +58,9 @@ The project is organized into multiplatform feature modules alongside foundation
 └── feature/
     └── <name>/                         # KMP library: Feature domain, data, presentation, navigation, di
 ```
+
+A new KMP module applies `deutschquest.kmp.library` (and `deutschquest.kmp.compose` for UI)
+instead of repeating target, SDK, JVM or detekt setup.
 
 ### Feature Module Structure
 

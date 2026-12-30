@@ -46,6 +46,11 @@ androidx-testRunner = "1.7.0"
 detektComposeRules = "0.6.8"
 
 [libraries]
+# 1. Build and plugins (compiled against by build-logic)
+android-gradleApi = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
+kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+detekt-gradlePlugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
+
 # 2. Android platform
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 
@@ -89,6 +94,7 @@ ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 
 # 8. Testing
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
 compose-uiTest = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
@@ -109,6 +115,9 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidxRoom3 = { id = "androidx.room3", version.ref = "room3" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+deutschquestDetekt = { id = "deutschquest.detekt" }
+deutschquestKmpCompose = { id = "deutschquest.kmp.compose" }
+deutschquestKmpLibrary = { id = "deutschquest.kmp.library" }
 
 # 3. UI
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
