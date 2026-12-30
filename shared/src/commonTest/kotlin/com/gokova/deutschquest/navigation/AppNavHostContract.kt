@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.gokova.deutschquest.core.ai.domain.PracticeMode
@@ -45,12 +46,16 @@ import com.gokova.deutschquest.feature.onboarding.di.onboardingFeatureModule
 import com.gokova.deutschquest.feature.onboarding.domain.repository.SettingsRepository
 import com.gokova.deutschquest.feature.practice.di.practiceFeatureModule
 import com.gokova.deutschquest.feature.practice.domain.repository.SessionRepository
+import com.gokova.deutschquest.feature.practice.navigation.SessionRoute
 import com.gokova.deutschquest.navigation.fake.FakeApiKeyStore
 import com.gokova.deutschquest.navigation.fake.FakeSessionRepository
 import com.gokova.deutschquest.navigation.fake.FakeSettingsRepository
 import com.gokova.deutschquest.navigation.fake.FakeTutorProvider
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.koin.compose.KoinIsolatedContext
 import org.koin.core.KoinApplication
@@ -104,6 +109,22 @@ abstract class AppNavHostContract {
         koinApp?.close()
         koinApp = null
     }
+
+    @Test
+    fun whileTheOnboardingFlagLoads_neitherScreenIsDrawn() =
+        runComposeUiTest {
+            val settings =
+                object : SettingsRepository by FakeSettingsRepository(onboardingDone = true) {
+                    override fun observeOnboardingDone(): Flow<Boolean> =
+                        flow { awaitCancellation() }
+                }
+
+            showApp(FakeApiKeyStore(), onboardingDone = true, settingsRepository = settings)
+            waitForIdle()
+
+            onNodeWithText(PRACTICE).assertDoesNotExist()
+            onNodeWithText(ONBOARDING_LANGUAGES_TITLE).assertDoesNotExist()
+        }
 
     @Test
     fun freshInstall_opensOnboarding() =
@@ -647,6 +668,36 @@ abstract class AppNavHostContract {
 
             onNodeWithContentDescription(SETTINGS_BACK_DESCRIPTION).performClick()
             waitForOne(hasText(PRACTICE))
+        }
+
+    @Test
+    fun aSecondTapWhileTheScreenChanges_isIgnored() =
+        runComposeUiTest {
+            var navController: NavHostController? = null
+            val sessions = FakeSessionRepository(returnNullSnapshot = false)
+            finishASession(sessions, extraOpenings = 1, onNavController = { navController = it })
+
+            runOnIdle {
+                val navigation = checkNotNull(navController).sessionNavigation()
+                val route =
+                    SessionRoute("A1", 8, "STANDARD", focus = null, topic = null, harder = false)
+                navigation.onRestart(route)
+                navigation.onRestart(route)
+                navigation.onBack()
+                navigation.onNewTopic()
+                navigation.onOtherExercise()
+                navigation.onCheckKey()
+            }
+            waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { sessions.createdOptions.size == 2 }
+            waitForIdle()
+
+            assertEquals(2, sessions.createdOptions.size)
+            onNodeWithText(PRACTICE).assertDoesNotExist()
+            onNodeWithText(SAVE_KEY).assertDoesNotExist()
+            runOnIdle {
+                val top = checkNotNull(navController).currentBackStackEntry?.destination
+                assertEquals(top?.hasRoute<SessionRoute>(), true)
+            }
         }
 
     @Test

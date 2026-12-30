@@ -17,7 +17,12 @@ fun MainViewController() =
         App()
     }
 
+private var observingAppLifecycle = false
+
+// The observers are never removed, so a second view controller must not add them again.
 private fun observeAppLifecycle() {
+    if (observingAppLifecycle) return
+    observingAppLifecycle = true
     val center = NSNotificationCenter.defaultCenter
     val queue = NSOperationQueue.mainQueue
     center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, queue) { _ ->

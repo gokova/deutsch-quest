@@ -42,7 +42,9 @@ internal fun Composer(
     var text by rememberSaveable { mutableStateOf(unsentAnswer.orEmpty()) }
     // Saved, so a rotation does not put the same answer over the learner's edits.
     var restored by rememberSaveable { mutableStateOf(unsentAnswer) }
-    LaunchedEffect(unsentAnswer) {
+    // A second identical failure can leave [unsentAnswer] unchanged, so a send restarts this too.
+    var sends by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(unsentAnswer, sends) {
         if (unsentAnswer != restored) {
             restored = unsentAnswer
             if (unsentAnswer != null) text = unsentAnswer
@@ -75,6 +77,8 @@ internal fun Composer(
                 if (canSend && text.isNotBlank()) {
                     onSend(text)
                     text = ""
+                    restored = null
+                    sends++
                 }
             },
             enabled = canSend && text.isNotBlank(),

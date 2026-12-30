@@ -104,10 +104,9 @@ Gokmen pushes, opens the PR and reads the run. I read the report with him and fi
 | #17 (passed) | | | 36:25 | | 167 of 167 tasks executed |
 | #18 (failed) | | | 33:04 | not run | 149 of 149 tasks executed, stopped at `core:ui` |
 | #22 (passed, measuring) | Gradle only | 36:07 | 30:19 | 2:20 | 3 CPUs, 7 GB, 22 of 167 from cache |
-| Commit 2 PR run | Gradle only, `~/.konan` miss | about 38:00 | 30:31 link + 2:13 tests | 1:47 | Test split, removed afterwards |
+| Commit 2 PR run, log `142185746369` | Gradle only, `~/.konan` miss | about 38:00 | 30:31 link + 2:13 tests | about 1:50 | Passed. Swap 1213 MB. `klib/cache` 1.2 GB of 2.4 GB. Nothing saved (not main) |
 | #25 (main after merge, attempt 4) | no `~/.konan` cache to restore | 32:21 | not read | not read | Attempts 1 to 3 never got a runner |
 | #26 (PR #9, throwaway change in `feature:practice`) | `~/.konan` exact hit | 10:14 | 5:22 | about 0:36 | 153 of 167 executed, 14 from cache, iOS test tasks ran, swap 1136 MB |
-| Commit 2 PR run, log `142185746369` | Gradle only, `~/.konan` miss | about 38:00 | 30:31 link + 2:13 tests | about 1:50 | Passed. Swap 1213 MB. `klib/cache` 1.2 GB of 2.4 GB. Nothing saved (not main) |
 
 Split step result: linking was no faster without the tests beside it (30:31 against 30:19 with them), and the tests then added 2:13. By the rule in the task list the split is removed. One run each, so the difference is not exact. The flaky test from run #18 therefore has no mitigation and stays open.
 

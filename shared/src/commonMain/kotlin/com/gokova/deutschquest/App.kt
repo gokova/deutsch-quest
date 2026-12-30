@@ -34,6 +34,7 @@ fun App(themeViewModel: ThemeViewModel = koinViewModel()) {
                     ThemePreference.DARK -> true
                     ThemePreference.LIGHT -> false
                 }
+            ApplicationNightMode(state.preference)
             SystemBarAppearance(darkTheme = darkTheme)
             AppContent(darkTheme = darkTheme) {
                 AppNavHost()
@@ -47,7 +48,12 @@ fun AppContent(
     darkTheme: Boolean,
     content: @Composable () -> Unit,
 ) {
-    DeutschQuestTheme(darkTheme = darkTheme, content = content)
+    DeutschQuestTheme(darkTheme = darkTheme) {
+        // Android keeps the start window's colour after a theme change; cover it between screens.
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            content()
+        }
+    }
 }
 
 @Preview

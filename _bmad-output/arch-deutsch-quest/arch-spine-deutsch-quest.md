@@ -193,7 +193,7 @@ flowchart TD
 ### AD-12 — Backup off until v1, then on without the key [ADOPTED]
 - **Binds:** E01, release
 - **Prevents:** a restored older schema crashing a dev build, and a restored key that cannot be decrypted.
-- **Rule:** E01 sets `allowBackup="false"`. At the first version tag, backup turns on for the database and settings, with data-extraction rules that always exclude the encrypted key file.
+- **Rule:** E01 sets `allowBackup="false"`. At the first version tag, backup turns on for the database and settings, with data-extraction rules that always exclude the encrypted key file. On iOS the same step removes the backup exclusion of the `private` data folder, set in `core:database` and `feature:onboarding`, and updates their tests.
 
 ### AD-13 — Quiz logic shared, widget thin [ADOPTED]
 - **Binds:** E04, E05, v2 iOS widget
@@ -212,7 +212,7 @@ flowchart TD
 ### AD-15 — Required CI on main, manual guardrail job [ADOPTED]
 - **Binds:** all
 - **Prevents:** a broken main, and the AI key reaching forks or PRs.
-- **Rule:** `ci.yml` runs an Android job and an iOS job on every PR and push. Both are required checks on main. `guardrail.yml` runs only on manual dispatch with the key secret.
+- **Rule:** `ci.yml` runs an Android job, an `android-device` job (database tests with the bundled driver on a managed emulator) and an iOS job on every PR and push. All three are required checks on main; `android-device` becomes required after its first green run. `guardrail.yml` runs only on manual dispatch with the key secret.
 
 ### AD-16 — Room 3 instead of Room 2.8 [ADOPTED]
 - **Binds:** E01 to E06
@@ -355,7 +355,7 @@ erDiagram
 Word has no relation to Session: candidates become Words by merge key (AD-3), and committed candidates are deleted. Graded answers, words and the Session row survive expiry; only messages are deleted. Exercise items survive with the session, because graded answers point to them.
 
 **Operations.**
-- **CI (AD-15, AD-28):** the Android job on Linux runs detekt, the common tests and `assembleDebug`, plus the migration test from v1. The iOS job on macOS runs the simulator tests and the Compose UI smoke tests. The guardrail job is manual.
+- **CI (AD-15, AD-28):** the Android job on Linux runs detekt, the common tests and `assembleDebug`, plus the migration test from v1. The `android-device` job runs `:core:database:pixel2api30AndroidDeviceTest`. The iOS job on macOS runs the simulator tests and the Compose UI smoke tests. The guardrail job is manual.
 - **Backup (AD-12):** off until v1, then on without the key file.
 - **Cost envelope:** token totals per session feed the monthly paid-key estimate (OKR-8, Good ≤5 €). There is no runtime spend cap; the BYOK user owns their quota.
 - **App start:** commit the remaining word candidates of finished sessions (AD-3). Then delete the messages of sessions left over 14 days ago or pushed out of the 5 most recent.

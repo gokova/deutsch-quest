@@ -23,6 +23,10 @@ dependencies {
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+
+    testImplementation(project(":feature:practice"))
+    testImplementation(libs.kotlin.testJunit)
+    testImplementation(libs.robolectric)
 }
 
 android {
@@ -56,5 +60,8 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 }

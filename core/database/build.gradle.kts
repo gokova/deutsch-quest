@@ -5,6 +5,24 @@ plugins {
 }
 
 kotlin {
+    android {
+        // The bundled SQLite driver has native code for devices only, so it needs an emulator.
+        withDeviceTestBuilder {
+            sourceSetTreeName = "test"
+        }.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            managedDevices {
+                localDevices {
+                    create("pixel2api30") {
+                        device = "Pixel 2"
+                        apiLevel = 30
+                        systemImageSource = "aosp-atd"
+                        testedAbi = "x86"
+                    }
+                }
+            }
+        }
+    }
     sourceSets {
         commonMain.dependencies {
             // 1b is the first consumer outside this module: SessionRepositoryImpl takes
@@ -23,6 +41,9 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.robolectric)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.testRunner)
         }
     }
 }

@@ -61,7 +61,13 @@ Run unit tests, static analysis, and Android debug build locally:
 ./gradlew assembleDebug
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same three checks on Linux, and the iOS simulator tests plus an iOS app build on macOS, for every pull request and push.
+CI (`.github/workflows/ci.yml`) runs the same three checks on Linux, the database tests on an emulator, and the iOS simulator tests plus an iOS app build on macOS, for every pull request and push. To run the emulator tests locally (the first run downloads a system image):
+
+```bash
+./gradlew :core:database:pixel2api30AndroidDeviceTest
+```
+
+The shared Gradle setup of the modules lives in `build-logic/`.
 
 ### Tutor guardrail set
 

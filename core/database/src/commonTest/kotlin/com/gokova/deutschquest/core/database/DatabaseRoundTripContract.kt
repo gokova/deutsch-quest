@@ -11,6 +11,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 
 /** One row per E01 table must read back unchanged on every platform. */
 abstract class DatabaseRoundTripContract {
@@ -77,6 +78,9 @@ abstract class DatabaseRoundTripContract {
     fun gradedAnswer_readsBackUnchanged() =
         runTest {
             val sessionId = database.sessionDao().insert(session())
+            database.exerciseItemDao().insertAll(
+                listOf(ExerciseItemEntity(sessionId, "1", "A2", 0)),
+            )
             val answers =
                 listOf(
                     GradedAnswerEntity(
@@ -101,6 +105,9 @@ abstract class DatabaseRoundTripContract {
     fun gradedAnswer_withScoreAndNoCategory_readsBackUnchanged() =
         runTest {
             val sessionId = database.sessionDao().insert(session())
+            database.exerciseItemDao().insertAll(
+                listOf(ExerciseItemEntity(sessionId, "2", "A2", 0)),
+            )
             val answers =
                 listOf(
                     GradedAnswerEntity(
@@ -119,6 +126,15 @@ abstract class DatabaseRoundTripContract {
             database.gradedAnswerDao().insertAll(answers)
 
             assertEquals(answers, database.gradedAnswerDao().forSession(sessionId))
+        }
+
+    @Test
+    fun gradedAnswer_forAnItemTheSessionNeverSet_isRefused() =
+        runTest {
+            val sessionId = database.sessionDao().insert(session())
+            val orphan = GradedAnswerEntity(sessionId, "9", 1L, true, null, "dem", "dem", "", null)
+
+            assertFails { database.gradedAnswerDao().insertAll(listOf(orphan)) }
         }
 
     @Test

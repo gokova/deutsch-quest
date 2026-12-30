@@ -17,6 +17,12 @@ import androidx.room3.ForeignKey
             childColumns = ["sessionId"],
             onDelete = ForeignKey.CASCADE,
         ),
+        ForeignKey(
+            entity = ExerciseItemEntity::class,
+            parentColumns = ["sessionId", "itemId"],
+            childColumns = ["sessionId", "itemId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
 )
 data class GradedAnswerEntity(
