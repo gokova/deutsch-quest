@@ -1,61 +1,8 @@
-import org.gradle.api.DefaultTask
-import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
-abstract class GenerateAppVersionTask : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val versionFile: RegularFileProperty
-
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @TaskAction
-    fun generate() {
-        val versionName =
-            versionFile
-                .get()
-                .asFile
-                .readLines()
-                .firstNotNullOf { line ->
-                    val parts = line.split("=", limit = 2)
-                    if (parts.size == 2 && parts[0].trim() == "MARKETING_VERSION") {
-                        parts[1].trim()
-                    } else {
-                        null
-                    }
-                }
-        val target =
-            outputDir
-                .get()
-                .dir("com/gokova/deutschquest/feature/onboarding")
-                .file("AppVersion.kt")
-                .asFile
-        target.parentFile.mkdirs()
-        target.writeText(
-            """
-            package com.gokova.deutschquest.feature.onboarding
-
-            /** App version read at build time from `version.properties`. */
-            object AppVersion {
-                const val VERSION_NAME: String = "$versionName"
-            }
-            """.trimIndent() + "\n",
-        )
-    }
-}
+import com.gokova.deutschquest.buildlogic.GenerateAppVersionTask
 
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidMultiplatformLibrary)
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.deutschquestKmpLibrary)
+    alias(libs.plugins.deutschquestKmpCompose)
     alias(libs.plugins.kotlinSerialization)
 }
 
@@ -65,27 +12,14 @@ compose.resources {
 
 val generateAppVersion =
     tasks.register<GenerateAppVersionTask>("generateAppVersion") {
-        versionFile.set(rootProject.layout.projectDirectory.file("version.properties"))
+        versionFile.set(isolated.rootProject.projectDirectory.file("version.properties"))
         outputDir.set(layout.buildDirectory.dir("generated/appVersion/kotlin"))
     }
 
 kotlin {
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    )
     android {
-        namespace = "com.gokova.deutschquest.feature.onboarding"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_11
-        }
         androidResources {
             enable = true
-        }
-        withHostTest {
-            isIncludeAndroidResources = true
         }
     }
     sourceSets {

@@ -1,22 +1,13 @@
+import com.gokova.deutschquest.buildlogic.versionProperties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
-val appVersionProps =
-    providers
-        .fileContents(rootProject.layout.projectDirectory.file("version.properties"))
-        .asText
-        .map { text ->
-            text
-                .lineSequence()
-                .mapNotNull { line ->
-                    val parts = line.split("=", limit = 2)
-                    if (parts.size == 2) parts[0].trim() to parts[1].trim() else null
-                }.toMap()
-        }
 
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.deutschquestDetekt)
 }
+
+val appVersionProps = versionProperties()
 
 kotlin {
     compilerOptions {

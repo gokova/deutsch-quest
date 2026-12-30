@@ -86,7 +86,7 @@ jobs:
           path: ~/.konan
           key: >-
             konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.kotlin.outputs.version
-            }}-${{ hashFiles('gradle/libs.versions.toml', '**/*.gradle.kts') }}
+            }}-${{ hashFiles('gradle/libs.versions.toml', '**/*.gradle.kts', 'build-logic/src/**') }}
           restore-keys: |
             konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.kotlin.outputs.version }}-
       - name: Log runner and Xcode environment

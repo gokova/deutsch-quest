@@ -3,7 +3,7 @@ title: 'Speed up the iOS pipeline'
 type: chore
 ticket: 5
 created: '2026-12-29'
-status: in-progress
+status: done
 baseline_revision: '6c0fc68cc11764c6501a9ac2bcfd85f3b55083fc'
 route: full
 risk: medium
@@ -104,6 +104,9 @@ Gokmen pushes, opens the PR and reads the run. I read the report with him and fi
 | #17 (passed) | | | 36:25 | | 167 of 167 tasks executed |
 | #18 (failed) | | | 33:04 | not run | 149 of 149 tasks executed, stopped at `core:ui` |
 | #22 (passed, measuring) | Gradle only | 36:07 | 30:19 | 2:20 | 3 CPUs, 7 GB, 22 of 167 from cache |
+| Commit 2 PR run | Gradle only, `~/.konan` miss | about 38:00 | 30:31 link + 2:13 tests | 1:47 | Test split, removed afterwards |
+| #25 (main after merge, attempt 4) | no `~/.konan` cache to restore | 32:21 | not read | not read | Attempts 1 to 3 never got a runner |
+| #26 (PR #9, throwaway change in `feature:practice`) | `~/.konan` exact hit | 10:14 | 5:22 | about 0:36 | 153 of 167 executed, 14 from cache, iOS test tasks ran, swap 1136 MB |
 | Commit 2 PR run, log `142185746369` | Gradle only, `~/.konan` miss | about 38:00 | 30:31 link + 2:13 tests | about 1:50 | Passed. Swap 1213 MB. `klib/cache` 1.2 GB of 2.4 GB. Nothing saved (not main) |
 
 Split step result: linking was no faster without the tests beside it (30:31 against 30:19 with them), and the tests then added 2:13. By the rule in the task list the split is removed. One run each, so the difference is not exact. The flaky test from run #18 therefore has no mitigation and stays open.
@@ -129,3 +132,12 @@ The story stays in review after the merge until REQ-58 is checked.
 ## Review
 
 2026-12-29, independent review of both commits' workflow changes: one low finding, fixed (the cache key now also hashes the build scripts). No spec or architecture gap. The workflow changes of commit 2 are NOT VERIFIED until a CI run.
+
+## Result (2026-12-30)
+
+- REQ-58: met. 10:14 against a limit of 25 minutes (run #26).
+- REQ-59: met. 32:21 on `main` (run #25) and 10:14 on a PR.
+- REQ-60: met for a passing run. A failing run has not happened; `if: always()` covers it by review.
+- REQ-61: met. The PR run restored the cache that `main` saved, with an exact key.
+- REQ-62: met. Heap limits are 5.5 GB of 7 GB.
+- Flaky test from run #18: cause not proven, stays in `deferred-work.md`.

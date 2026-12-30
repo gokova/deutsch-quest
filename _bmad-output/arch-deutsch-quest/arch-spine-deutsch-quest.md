@@ -265,7 +265,7 @@ flowchart TD
 - **Prevents:** the same target setup copied into each module, two parsers for `version.properties`, and `subprojects {}` blocks that block Project Isolation later.
 - **Rule:** `build-logic` is an included build declared in `pluginManagement`. Its plugins are binary `Plugin<Project>` classes under the `deutschquest.` id prefix. Plugin artifacts come from the version catalog.
 - **Rule:** The plugin set is `deutschquest.kmp.library` (Kotlin Multiplatform plus the AGP KMP library plugin, both iOS targets, SDK levels, JVM 11, host test, namespace derived from the module path, a `test` task), `deutschquest.kmp.compose` (Compose plugins) and `deutschquest.detekt` (config, source set, compose rules). `androidApp` applies `deutschquest.detekt` directly. A new plugin needs two or more users.
-- **Rule:** AGP 9 KMP-library DSL that the plugin class cannot reach at compile time stays in the module script. Convention plugins stay declarative and add no dependencies.
+- **Rule:** AGP 9 KMP-library DSL that the plugin class cannot reach at compile time stays in the module script. Convention plugins stay declarative and add no dependency a module should declare; the one they add is the Compose rules in `detektPlugins`.
 - **Rule:** One reader for `version.properties` lives in `build-logic`. `androidApp` and `feature:onboarding` both use it. The `generateAppVersion` task class moves there.
 - **Rule:** The root `build.gradle.kts` has no `subprojects {}` or `allprojects {}`. The aggregate `test` comes from a `test` task in each module, found by name.
 - **Rule:** Project Isolation stays out of scope. The story records one try-run of the flag and its result, and fixes nothing for it.
